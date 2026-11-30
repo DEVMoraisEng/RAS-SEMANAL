@@ -1,5 +1,5 @@
 {
-  "geradoEm": "2026-11-30T14:43:55",
+  "geradoEm": "2026-11-30T15:00:23",
   "statusOptions": [
     "Continuidade da Semana Anterior",
     "A Fazer",
@@ -47,7 +47,7 @@
       "setor": "Suprimentos",
       "responsavel": "Paula",
       "prioridade": "Média",
-      "status": "A Fazer",
+      "status": "Concluído",
       "semana": "2026-11-30",
       "obs": "",
       "origem": ""
@@ -58,7 +58,7 @@
       "setor": "Suprimentos",
       "responsavel": "Paula",
       "prioridade": "Média",
-      "status": "A Fazer",
+      "status": "Concluído",
       "semana": "2026-11-30",
       "obs": "",
       "origem": ""
@@ -69,7 +69,7 @@
       "setor": "Suprimentos",
       "responsavel": "Paula",
       "prioridade": "Média",
-      "status": "A Fazer",
+      "status": "Concluído",
       "semana": "2026-11-30",
       "obs": "",
       "origem": ""
@@ -109,7 +109,7 @@
     },
     {
       "id": "421c5ab5-32d3-8163-b2d8-ee9c15c73da1",
-      "nome": "Tentar mover a tenda um pouco para cobrir todo o conteiner",
+      "nome": "Tentar mover a tenda um pouco para cobrir todo o conteiner - liberar",
       "setor": "Suprimentos",
       "responsavel": "Paula",
       "prioridade": "Média",
@@ -278,7 +278,7 @@
       "setor": "Projetos e Desenvolvimento",
       "responsavel": "Felipe",
       "prioridade": "Média",
-      "status": "Em Andamento",
+      "status": "Concluído",
       "semana": "2026-11-30",
       "obs": "",
       "origem": ""
@@ -1631,7 +1631,7 @@
       "setor": "Suprimentos",
       "responsavel": "Paula",
       "prioridade": "Alta",
-      "status": "Em Andamento",
+      "status": "Concluído",
       "semana": "2026-11-30",
       "obs": "",
       "origem": ""
