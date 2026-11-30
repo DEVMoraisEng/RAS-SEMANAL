@@ -1,5 +1,5 @@
 {
-  "geradoEm": "2026-11-30T14:25:49",
+  "geradoEm": "2026-11-30T14:43:55",
   "statusOptions": [
     "Projeto Em Andamento",
     "Projeto Finalizado",
@@ -12,6 +12,20 @@
     "NÃO"
   ],
   "obras": [
+    {
+      "id": "428c5ab5-32d3-81d3-aebf-da64bd17f78a",
+      "nome": "FL 27 QD 37 LT 08",
+      "cidade": "Senador Canedo",
+      "setor": "FLORENCA",
+      "mes": "Novembro/2026",
+      "status": "Nova Inclusão",
+      "previsao": "2026-12-07",
+      "liberada": "Sim",
+      "obs": "",
+      "doc": {
+        "status": "ok"
+      }
+    },
     {
       "id": "428c5ab5-32d3-8139-805a-fb5be8351c30",
       "nome": "FL 29 QD 38 LT 11",
