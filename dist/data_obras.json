@@ -1,5 +1,5 @@
 {
-  "geradoEm": "2026-11-30T15:00:23",
+  "geradoEm": "2026-11-30T16:17:53",
   "statusOptions": [
     "Projeto Em Andamento",
     "Projeto Finalizado",
@@ -235,7 +235,7 @@
       "setor": "Petropolis",
       "mes": "Novembro/2026",
       "status": "Projeto Em Andamento",
-      "previsao": "2026-11-03",
+      "previsao": "2026-12-20",
       "liberada": "NÃO",
       "obs": "ESTUDOS - FINALIZADO",
       "doc": {
@@ -249,7 +249,7 @@
       "setor": "Petropolis",
       "mes": "Novembro/2026",
       "status": "Projeto Em Andamento",
-      "previsao": "2026-11-03",
+      "previsao": "2026-12-01",
       "liberada": "NÃO",
       "obs": "ESTUDOS - FINALIZADO",
       "doc": {
@@ -263,7 +263,7 @@
       "setor": "Petropolis",
       "mes": "Novembro/2026",
       "status": "Projeto Finalizado",
-      "previsao": "2026-11-03",
+      "previsao": "2026-12-01",
       "liberada": "NÃO",
       "obs": "ESTUDOS - FINALIZADO",
       "doc": {
