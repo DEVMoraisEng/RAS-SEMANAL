@@ -1,5 +1,5 @@
 {
-  "geradoEm": "2026-12-03T05:43:59",
+  "geradoEm": "2026-12-03T21:18:12",
   "statusOptions": [
     "Continuidade da Semana Anterior",
     "A Fazer",
@@ -8,6 +8,17 @@
     "Pendente"
   ],
   "atividades": [
+    {
+      "id": "42bc5ab5-32d3-810f-bc7e-fcd0a23c253b",
+      "nome": "Verificar e repassar prazos de pedido de fornecedores para semana de natal e ano novo",
+      "setor": "Suprimentos",
+      "responsavel": "Paula",
+      "prioridade": "Média",
+      "status": "A Fazer",
+      "semana": "2026-12-03",
+      "obs": "",
+      "origem": "Enviada de › RAS Obras › Guilherme"
+    },
     {
       "id": "428c5ab5-32d3-8143-b1bd-f42b13ead0ba",
       "nome": "Criar fluxo de atendimento do cliente",
