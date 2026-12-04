@@ -1,5 +1,5 @@
 {
-  "geradoEm": "2026-12-04T15:26:47",
+  "geradoEm": "2026-12-04T22:48:52",
   "statusOptions": [
     "Continuidade da Semana Anterior",
     "A Fazer",
@@ -8,6 +8,17 @@
     "Pendente"
   ],
   "atividades": [
+    {
+      "id": "42cc5ab5-32d3-81de-bb21-f587db4ae021",
+      "nome": "Finalizar o plano piloto do OC - MORAIS",
+      "setor": "Projetos e Desenvolvimento",
+      "responsavel": "Felipe",
+      "prioridade": "Média",
+      "status": "A Fazer",
+      "semana": "2026-11-30",
+      "obs": "",
+      "origem": ""
+    },
     {
       "id": "42bc5ab5-32d3-810f-bc7e-fcd0a23c253b",
       "nome": "Verificar e repassar prazos de pedido de fornecedores para semana de natal e ano novo",
@@ -38,7 +49,7 @@
       "prioridade": "Média",
       "status": "A Fazer",
       "semana": "2026-11-30",
-      "obs": "",
+      "obs": "O fluxo foi ajustado, mas não fizemos nenhum disparo sobre a mudança do número",
       "origem": "Coparticipacao › RAS Líderes › Comercial › Hudson"
     },
     {
@@ -49,7 +60,7 @@
       "prioridade": "Média",
       "status": "A Fazer",
       "semana": "2026-11-30",
-      "obs": "",
+      "obs": "O fluxo foi ajustado, mas não fizemos nenhum disparo sobre a mudança do número",
       "origem": ""
     },
     {
@@ -278,7 +289,7 @@
       "setor": "Projetos e Desenvolvimento",
       "responsavel": "Felipe",
       "prioridade": "Média",
-      "status": "Em Andamento",
+      "status": "Concluído",
       "semana": "2026-11-30",
       "obs": "",
       "origem": ""
