@@ -26,12 +26,23 @@
  * (as RAS e o portal) dividem o MESMO localStorage. Por isso a chave da fila
  * leva a pasta do site ("/RAS-SEMANAL/") — cada RAS tem a sua fila e nenhuma
  * mexe na do portal ("morais_fila").
+ *
+ * SESSÃO DO PORTAL (10/12/2026): o Apps Script da RAS passou a recusar toda
+ * gravação sem o token de sessão do portal ("morais_sessao", o mesmo que o
+ * login.html grava). Antes qualquer pessoa com a URL /exec criava e apagava
+ * atividades. O token é lido NA HORA do envio (nunca fica gravado na fila) e
+ * vai no parâmetro "token". Sem token válido NADA é enviado: a alteração fica
+ * guardada aqui e a faixa pede para entrar no portal. Mandar mesmo assim seria
+ * pior — o envio é no-cors, a recusa do servidor não aparece aqui e a fila
+ * marcaria "enviado": a alteração sumiria em silêncio.
  * ------------------------------------------------------------------------- */
 (function(){
   "use strict";
 
   const PASTA  = location.pathname.replace(/[^/]*$/, "") || "/";   // "/RAS-SEMANAL/"
   const CHAVE  = "ras_ops::" + PASTA;
+  const SESSAO = "morais_sessao";                       // a mesma chave do portal (app.js/login.html)
+  const LOGIN_PORTAL = "/PORTAL-MORAIS/login.html";     // mesmo caminho nos dois endereços
   /* Depois de ENVIADA, a alteração continua sendo reaplicada na tela até
      aparecer um arquivo publicado gerado pelo menos MARGEM depois do envio —
      aí ela já está no Notion e o dado publicado passa a valer sozinho.
@@ -58,6 +69,28 @@
   function novoId(){ return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 9); }
   function endpoint(){ try{ return (typeof WRITE_ENDPOINT !== "undefined" && WRITE_ENDPOINT) || ""; }catch(e){ return ""; } }
   function avisar(msg){ try{ if(typeof toast === "function") toast(msg); }catch(e){} }
+
+  /* ---------------- sessão do portal ---------------- */
+  /* exp de dentro do token (payload em base64url antes do ponto) — mesma
+     leitura do tokenExp() do app.js do portal. Só serve para não mandar o que
+     o servidor com certeza recusaria; quem CONFERE a assinatura é o servidor. */
+  function expDoToken(tok){
+    try{
+      const p = String(tok || "").split(".")[0]; if(!p) return 0;
+      const b = p.replace(/-/g, "+").replace(/_/g, "/"); const pad = b + "===".slice((b.length + 3) % 4);
+      const txt = decodeURIComponent(Array.prototype.map.call(atob(pad), c => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)).join(""));
+      return Number(JSON.parse(txt).exp) || 0;
+    }catch(e){ return 0; }
+  }
+  function tokenSessao(){
+    let s = null;
+    try{ s = JSON.parse(localStorage.getItem(SESSAO) || sessionStorage.getItem(SESSAO) || "null"); }catch(e){ s = null; }
+    const tok = (s && typeof s.token === "string") ? s.token : "";
+    if(!tok || tok.split(".").length !== 2) return "";
+    const exp = expDoToken(tok);
+    if(!exp || Date.now() > exp) return "";      // vencido ou sem validade: o servidor recusaria
+    return tok;
+  }
 
   /* "2026-09-21T07:42:51" (sem fuso) = UTC, igual ao mostrarUltimaAtualizacao() */
   function msDe(iso){
@@ -92,7 +125,8 @@
   /* ---------------- envio ---------------- */
   async function mandar(dados){
     const url = endpoint(); if(!url) return false;
-    const qs = Object.entries(dados)
+    const tok = tokenSessao(); if(!tok) return false;   // sem sessão: fica na fila
+    const qs = Object.entries(Object.assign({}, dados, { token: tok }))
       .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v ?? "")}`).join("&");
     const ctl = (typeof AbortController !== "undefined") ? new AbortController() : null;
     const t = ctl ? setTimeout(() => ctl.abort(), TEMPO_MAX) : 0;
@@ -111,6 +145,7 @@
     if(_drenando || !endpoint()) return;
     if(!pendentes()) { pintar(); return; }
     if(navigator.onLine === false){ pintar(); return; }
+    if(!tokenSessao()){ pintar(); return; }       // sem sessão: espera o login (ver "storage")
     _drenando = true; pintar();
     const rodar = async () => {
       for(let voltas = 0; voltas < 500; voltas++){
@@ -242,6 +277,12 @@
         ? `<span class="dot"></span><span><b>Sem internet</b> · ${n} ${plural} guardada${n===1?"":"s"} neste aparelho — envio automático quando a conexão voltar</span>`
         : `<span class="dot"></span><span><b>Sem internet</b> · pode continuar preenchendo: fica guardado neste aparelho</span>`;
       e.style.display = "flex";
+    } else if(n && !tokenSessao()){
+      e.className = "rasoff off";
+      e.innerHTML = `<span class="dot"></span><span><b>Entre no portal</b> para enviar ${n} ${plural} ao Notion — ` +
+                    `guardada${n===1?"":"s"} neste aparelho. Marque “Manter conectado”.</span>` +
+                    `<a href="${LOGIN_PORTAL}" target="_blank" style="color:#fff;font-weight:800">entrar</a>`;
+      e.style.display = "flex";
     } else if(n){
       e.className = "rasoff env";
       e.innerHTML = `<span class="dot"></span><span>${_drenando ? "Enviando" : "Aguardando envio de"} <b>${n}</b> ${plural} ao Notion…</span>` +
@@ -260,9 +301,9 @@
 
   /* Texto para os avisos da página ("... no Notion." vs guardado no aparelho) */
   function onde(){
-    return navigator.onLine === false
-      ? " — guardada neste aparelho; vai para o Notion quando a internet voltar."
-      : " no Notion.";
+    if(navigator.onLine === false) return " — guardada neste aparelho; vai para o Notion quando a internet voltar.";
+    if(!tokenSessao()) return " — guardada neste aparelho; entre no portal para enviar ao Notion.";
+    return " no Notion.";
   }
 
   /* ---------------- gatilhos ---------------- */
@@ -272,7 +313,10 @@
   window.addEventListener("load",    tentar);
   document.addEventListener("visibilitychange", () => { if(!document.hidden) tentar(); });
   /* Outra aba da mesma RAS mexeu na fila: atualiza a faixa desta */
-  window.addEventListener("storage", ev => { if(ev.key === CHAVE) pintar(); });
+  window.addEventListener("storage", ev => {
+    if(ev.key === CHAVE) pintar();
+    if(ev.key === SESSAO) tentar();            // entrou no portal em outra aba: manda o que esperava
+  });
   setInterval(tentar, INTERVALO);
   if(document.readyState !== "loading") setTimeout(tentar, 0);
   else document.addEventListener("DOMContentLoaded", tentar);
@@ -284,5 +328,6 @@
     });
   }
 
-  window.RasOffline = { enviar, drenar, aplicar, estado, editarCriacao, cancelarCriacao, pendentes, onde };
+  window.RasOffline = { enviar, drenar, aplicar, estado, editarCriacao, cancelarCriacao, pendentes, onde,
+                        temSessao: () => !!tokenSessao() };
 })();
