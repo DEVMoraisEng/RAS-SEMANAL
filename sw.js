@@ -19,7 +19,7 @@
  * (index.html e ras-offline.js não precisam: são "rede primeiro", então quem
  * abre com internet já recebe a versão nova.)
  * ------------------------------------------------------------------------- */
-const VERSAO = "v1";
+const VERSAO = "v2";
 const PASTA  = new URL(self.registration.scope).pathname;          // "/RAS-SEMANAL/"
 const PREFIXO = "ras-cache::" + PASTA + "::";
 const CACHE  = PREFIXO + VERSAO;
