@@ -1,0 +1,5 @@
+{
+  "ligado": false,
+  "destino": "https://portal.moraisengenhariaeconstrucao.com",
+  "leia": "Virada do endereço (P3). true = o endereço antigo (*.github.io) leva ao novo quando a fila do aparelho estiver vazia. Voltar = reverter o commit. Arquivo ausente ou inválido = desligado."
+}
