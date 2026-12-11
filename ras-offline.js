@@ -92,6 +92,30 @@
     return tok;
   }
 
+  /* 10/12 — ENTRADA ÚNICA: no endereço novo, quem abriu a RAS já passou pelo login da Cloudflare.
+     Sem sessão aqui, pede ao /api/sessao (Worker portal-api, que confere o crachá e acha a pessoa no
+     LOGINS) e guarda igual ao login do portal. No github.io nada muda (continua "Entre no portal"). */
+  const HOST_NOVO = "portal.moraisengenhariaeconstrucao.com";
+  let _ultimaBusca = 0, _buscando = null;
+  function buscarSessao(){
+    if(location.hostname !== HOST_NOVO) return Promise.resolve(false);
+    if(_buscando) return _buscando;
+    if(Date.now() - _ultimaBusca < 30000) return Promise.resolve(false);   // falhou há pouco: não insiste
+    _ultimaBusca = Date.now();
+    _buscando = (async () => {
+      try{
+        const r = await fetch("/api/sessao", { credentials:"same-origin", cache:"no-store" });
+        const d = await r.json();
+        if(!d || !d.ok || typeof d.token !== "string" || d.token.split(".").length !== 2) return false;
+        try{ sessionStorage.removeItem(SESSAO); }catch(e){}
+        localStorage.setItem(SESSAO, JSON.stringify(Object.assign({}, d.sessao || {}, { token: d.token })));
+        return !!tokenSessao();
+      }catch(e){ return false; }
+      finally{ _buscando = null; }
+    })();
+    return _buscando;
+  }
+
   /* "2026-09-21T07:42:51" (sem fuso) = UTC, igual ao mostrarUltimaAtualizacao() */
   function msDe(iso){
     if(!iso) return 0;
@@ -145,7 +169,10 @@
     if(_drenando || !endpoint()) return;
     if(!pendentes()) { pintar(); return; }
     if(navigator.onLine === false){ pintar(); return; }
-    if(!tokenSessao()){ pintar(); return; }       // sem sessão: espera o login (ver "storage")
+    if(!tokenSessao()){                            // sem sessão: no endereço novo pega pelo crachá;
+      if(!(await buscarSessao())){ pintar(); return; }   // senão espera o login (ver "storage")
+      if(_drenando) return;                        // outra chamada começou enquanto esperava
+    }
     _drenando = true; pintar();
     const rodar = async () => {
       for(let voltas = 0; voltas < 500; voltas++){
@@ -318,6 +345,7 @@
     if(ev.key === SESSAO) tentar();            // entrou no portal em outra aba: manda o que esperava
   });
   setInterval(tentar, INTERVALO);
+  if(!tokenSessao()) buscarSessao().then(ok => { if(ok) tentar(); });   // já ao abrir, no endereço novo
   if(document.readyState !== "loading") setTimeout(tentar, 0);
   else document.addEventListener("DOMContentLoaded", tentar);
 

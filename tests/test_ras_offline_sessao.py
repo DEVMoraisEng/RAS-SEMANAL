@@ -34,7 +34,7 @@ function elemento(){ return { style: {}, className: "", innerHTML: "", textConte
 const faixa = elemento();
 const ctx = {
   WRITE_ENDPOINT: "https://script.google.com/macros/s/TESTE/exec",
-  location: { pathname: "/RAS-SEMANAL/", protocol: "https:", hostname: "devmoraiseng.github.io" },
+  location: { pathname: "/RAS-SEMANAL/", protocol: "https:", hostname: E.host || "devmoraiseng.github.io" },
   localStorage: local, sessionStorage: sessao,
   navigator: { onLine: true },
   document: { readyState: "loading", hidden: false, body: { appendChild(){} }, head: { appendChild(){} },
@@ -42,7 +42,10 @@ const ctx = {
   window: null, console,
   setTimeout: () => 0, clearTimeout: () => {}, setInterval: () => 0,
   AbortController, URL, Date, JSON, Promise, Math, encodeURIComponent, decodeURIComponent, atob: s => Buffer.from(s, "base64").toString("binary"),
-  fetch: async (url, op) => { fetches.push(url); return { ok: true }; },
+  fetch: async (url, op) => { fetches.push(url);
+    if (url === "/api/sessao") { if (E.api === "rede") throw new Error("sem rede");
+      return { ok: !!(E.api && E.api.ok), json: async () => E.api || {} }; }
+    return { ok: true }; },
   toast: () => {}
 };
 ctx.window = { addEventListener: (ev, fn) => { (handlers[ev] = handlers[ev] || []).push(fn); } };
@@ -63,6 +66,7 @@ const tick = () => new Promise(r => setImmediate(r));
   out.fetches = fetches; out.pendentes = R.pendentes(); out.faixa = faixa.innerHTML;
   out.fila = local.getItem("ras_ops::/RAS-SEMANAL/") || "";
   out.onde = R.onde();
+  out.guardada = local.getItem("morais_sessao");
   process.stdout.write(JSON.stringify(out));
 })();
 """
@@ -86,8 +90,9 @@ def sessao_json(tok):
 CRIAR = {"action": "create", "atividade": "Teste", "setor": "Paula", "status": "A Fazer"}
 
 
-def rodar(passos, local=None, sessao=None):
-    entrada = {"js": str(JS), "passos": passos, "local": local or {}, "sessao": sessao or {}}
+def rodar(passos, local=None, sessao=None, host=None, api=None):
+    entrada = {"js": str(JS), "passos": passos, "local": local or {}, "sessao": sessao or {},
+               "host": host, "api": api}
     r = subprocess.run([NODE, "-e", HARNESS], input=json.dumps(entrada), capture_output=True,
                        text=True, encoding="utf-8", timeout=60)
     assert r.returncode == 0, r.stderr
@@ -151,3 +156,47 @@ def test_leitura_continua_sem_sessao():
     ids = [x["id"] for x in r["aplicado"]["ativ"]]
     assert ids == ["pub-1", "local-1"]
     assert r["fetches"] == []
+
+
+# ---- entrada única no endereço novo (10/12): a RAS pega a sessão pelo crachá da Cloudflare ----
+NOVO = "portal.moraisengenhariaeconstrucao.com"
+
+
+def api_ok(tok):
+    return {"ok": True, "token": tok, "sessao": {"login": "fulano.teste", "tipo": "GERAL", "acessos": ["RAS COMPRAS"]}}
+
+
+def test_endereco_novo_sem_sessao_pega_pelo_cracha_e_envia():
+    tok = token()
+    r = rodar([{"enviar": CRIAR}, {"drenar": True}], host=NOVO, api=api_ok(tok))
+    envios = [u for u in r["fetches"] if u != "/api/sessao"]
+    assert "/api/sessao" in r["fetches"]
+    assert len(envios) == 1 and "action=create" in envios[0] and "token=" in envios[0]
+    assert r["pendentes"] == 0
+    assert json.loads(r["guardada"])["token"] == tok and json.loads(r["guardada"])["login"] == "fulano.teste"
+
+
+def test_endereco_novo_sem_cadastro_ou_sem_rede_guarda_e_nao_envia():
+    for api in ({"ok": False, "erro": "SEM_CADASTRO"}, "rede", {"ok": True, "token": "sem-ponto"}):
+        r = rodar([{"enviar": CRIAR}, {"drenar": True}], host=NOVO, api=api)
+        assert [u for u in r["fetches"] if u != "/api/sessao"] == []
+        assert r["pendentes"] == 1 and r["guardada"] is None
+        assert "Entre no portal" in r["faixa"]
+
+
+def test_endereco_antigo_nunca_chama_a_api():
+    r = rodar([{"enviar": CRIAR}, {"drenar": True}], api=api_ok(token()))
+    assert "/api/sessao" not in r["fetches"] and r["fetches"] == [] and r["pendentes"] == 1
+
+
+def test_com_sessao_valida_nao_chama_a_api():
+    tok = token()
+    r = rodar([{"enviar": CRIAR}, {"drenar": True}], host=NOVO, api=api_ok(token()),
+              local={"morais_sessao": sessao_json(tok)})
+    assert "/api/sessao" not in r["fetches"] and len(r["fetches"]) == 1 and "token=" in r["fetches"][0]
+
+
+def test_endereco_novo_nao_manda_duas_vezes_com_drenar_repetido():
+    tok = token()
+    r = rodar([{"enviar": CRIAR}, {"drenar": True}, {"drenar": True}], host=NOVO, api=api_ok(tok))
+    assert len([u for u in r["fetches"] if u != "/api/sessao"]) == 1
