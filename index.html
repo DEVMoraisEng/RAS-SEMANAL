@@ -652,8 +652,8 @@ function isSeedData(){ return ATIV.length && String(ATIV[0].id).startsWith("seed
 async function boot(){
   try{
     const [a,o] = await Promise.all([
-      fetch("dist/data_atividades.json").then(r=>{if(!r.ok)throw 0;return r.json()}),
-      fetch("dist/data_obras.json").then(r=>{if(!r.ok)throw 0;return r.json()})
+      RasOffline.lerDados("dist/data_atividades.json", "atividades"),   // banco no endereço novo, se ligado; senão o arquivo
+      RasOffline.lerDados("dist/data_obras.json", "obras")
     ]);
     ATIV = (a.atividades||[]).map(x=>({...x, setor: normalizarSetor(x.setor)}));
     OBRAS = o.obras||[];
