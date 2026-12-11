@@ -90,7 +90,8 @@ PARTICULAS = {"de", "da", "do", "das", "dos", "e"}
 def _partes(nome_conta):
     """Palavras da 1ª pessoa do campo (people com várias vem 'A, B')."""
     primeira = (nome_conta or "").split(",")[0]
-    return primeira.split()
+    # conta cadastrada em minúsculo no Notion ('felipe ...') aparece 'Felipe'
+    return [w[:1].upper() + w[1:] for w in primeira.split()]
 
 
 def curto(nome_conta):

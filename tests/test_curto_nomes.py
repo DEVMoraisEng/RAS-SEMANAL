@@ -32,7 +32,7 @@ def test_primeiro_nome_e_acento_preservado():
 
 def test_nome_composto_comum_usa_os_dois():
     assert fetch_ras.curto("João Vitor Morais") == "João Vitor"
-    assert fetch_ras.curto("joão vitor") == "joão vitor"          # caixa como veio
+    assert fetch_ras.curto("joão vitor") == "João Vitor"          # 1ª letra maiúscula (11/12)
     assert fetch_ras.curto("João Marcos Silva") == "João Marcos"
     assert fetch_ras.curto("José Arthur Lima") == "José Arthur"
     assert fetch_ras.curto("Pedro Henrique Alves") == "Pedro Henrique"
@@ -116,3 +116,11 @@ def test_regra_nao_tem_nome_de_pessoa():
     fonte = "\n".join(l.split("#")[0] for l in fonte.splitlines())
     for nome in ("hudson", "lohany", "julio", "júlio", "felipe", "joao vitor", "joão vitor"):
         assert nome not in fonte.lower(), nome
+
+
+def test_conta_em_minusculo_aparece_com_maiuscula():
+    # conta do Notion cadastrada em minúsculo (caso real de 11/12/2026)
+    assert fetch_ras.curto("felipe berçan") == "Felipe"
+    assert fetch_ras.curto("joão vítor x") == "João Vítor"
+    assert fetch_ras.curtos(["felipe de souza", "Felipe Lima"]) == {
+        "felipe de souza": "Felipe Souza", "Felipe Lima": "Felipe Lima"}
