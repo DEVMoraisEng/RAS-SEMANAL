@@ -393,20 +393,50 @@ const SEED_OBRAS = [{"id": "seed-o1", "nome": "52 · QD 81 · LT 09", "cidade": 
    "Compras" (renomeado no Notion) e "Pós Obra" é o quadro novo — os dois são
    da Paula, por isso ficam lado a lado. */
 const DEPARTAMENTOS = ["Diretoria","Comercial","Financeiro","Suprimentos","Pós Obra","Projetos e Desenvolvimento"];
-const SUBT = {Diretoria:"Júlio e João Vitor",Comercial:"Hudson",Financeiro:"Lohany",
-              Suprimentos:"Paula","Pós Obra":"Paula","Projetos e Desenvolvimento":"Felipe"};
 const DEPCOLOR = {Diretoria:"var(--dep-diretoria)",Comercial:"var(--dep-comercial)",Financeiro:"var(--dep-financeiro)",
                    Suprimentos:"var(--dep-compras)","Pós Obra":"var(--dep-posobra)",
                    "Projetos e Desenvolvimento":"var(--dep-projetos)"};
-/* responsável travado por departamento — Diretoria tem 2 opções, os demais são fixos */
-const RESP_LOCK = {
-  Diretoria: ["Júlio","João Vitor"],
-  Comercial: ["Hudson"],
-  Financeiro: ["Lohany"],
-  Suprimentos: ["Paula"],
-  "Pós Obra": ["Paula"],
-  "Projetos e Desenvolvimento": ["Felipe"]
-};
+/* LÍDERES DE CADA SETOR — vêm dos DADOS (10/12/2026). Antes eram duas listas
+   escritas à mão (SUBT e RESP_LOCK); quem entrava ou saía de um setor exigia
+   mexer no código. Agora:
+     líderes do setor = responsáveis distintos das atividades daquele setor
+       nas 8 semanas mais recentes EM QUE O SETOR TEM atividade com
+       responsável, do mais frequente para o menos (empate: quem apareceu
+       por último; depois ordem alfabética);
+     subtítulo do bloco = esses nomes com ", " e " e " ("Ana, Bruno e Carla");
+     setor sem nenhuma atividade = subtítulo vazio e lista vazia.
+   O select de uma atividade mostra os líderes + o valor atual dela (mesmo
+   que não esteja na lista). Sem dados (carregando), a lista é vazia — nunca
+   volta a lista fixa antiga. */
+const JANELA_LIDERES = 8;
+function lideresDoSetor(setor, lista){
+  const src = (lista || (typeof ATIV !== "undefined" ? ATIV : []) || [])
+    .filter(a => a && a.setor === setor && String(a.responsavel || "").trim());
+  const semanas = new Set([...new Set(src.map(a => a.semana || ""))].sort().reverse().slice(0, JANELA_LIDERES));
+  const cont = new Map(), ult = new Map();
+  src.forEach(a => {
+    const sem = a.semana || "";
+    if(!semanas.has(sem)) return;
+    const n = String(a.responsavel).trim();
+    cont.set(n, (cont.get(n) || 0) + 1);
+    if(!ult.has(n) || sem > ult.get(n)) ult.set(n, sem);
+  });
+  return [...cont.keys()].sort((x, y) =>
+    (cont.get(y) - cont.get(x)) || ult.get(y).localeCompare(ult.get(x)) || x.localeCompare(y, "pt-BR"));
+}
+function juntarNomes(nomes){
+  if(!nomes.length) return "";
+  if(nomes.length === 1) return nomes[0];
+  return nomes.slice(0, -1).join(", ") + " e " + nomes[nomes.length - 1];
+}
+function subtituloSetor(setor){ return juntarNomes(lideresDoSetor(setor)); }
+/* opções do select de Responsável de UMA atividade: líderes + valor atual */
+function opcoesResp(setor, atual){
+  const l = lideresDoSetor(setor).slice();
+  const a = String(atual || "").trim();
+  if(a && !l.includes(a)) l.push(a);
+  return l;
+}
 /* Nome antigo que ainda pode chegar do Notion ou de um JSON guardado no
    navegador -> nome de hoje. Sem isto, uma atividade gravada como "Compras"
    sumiria da tela (nenhum quadro com esse nome). */
@@ -563,8 +593,8 @@ const RAS_INFO = {
 const QUADROS_RAS = {
   semanal: {
     setores: ["Diretoria","Comercial","Financeiro","Suprimentos","Pós Obra","Projetos e Desenvolvimento"],
-    resp: { Diretoria:["Júlio","João Vitor"], Comercial:["Hudson"], Financeiro:["Lohany"],
-            Suprimentos:["Paula"], "Pós Obra":["Paula"], "Projetos e Desenvolvimento":["Felipe"] }
+    // responsáveis de cada quadro tirados dos dados (ver lideresDoSetor)
+    get resp(){ const r = {}; this.setores.forEach(s => { r[s] = lideresDoSetor(s); }); return r; }
   },
   financeiro: { setores: ["Júlio Cesar","Ana Paula","Gustavo","Lohany"] },
   projetos:   { setores: ["Felipe","José Arthur"] },
@@ -623,8 +653,8 @@ function isSeedData(){ return ATIV.length && String(ATIV[0].id).startsWith("seed
 async function boot(){
   try{
     const [a,o] = await Promise.all([
-      fetch("dist/data_atividades.json").then(r=>{if(!r.ok)throw 0;return r.json()}),
-      fetch("dist/data_obras.json").then(r=>{if(!r.ok)throw 0;return r.json()})
+      RasOffline.lerDados("dist/data_atividades.json", "atividades"),   // banco no endereço novo, se ligado; senão o arquivo
+      RasOffline.lerDados("dist/data_obras.json", "obras")
     ]);
     ATIV = (a.atividades||[]).map(x=>({...x, setor: normalizarSetor(x.setor)}));
     OBRAS = o.obras||[];
@@ -810,17 +840,17 @@ function renderDepartamentos(){
   DEPARTAMENTOS.forEach(s=>{
     const r = rows.filter(a=>a.setor===s);
     const open = r.filter(a=>OPEN.includes(a.status)).length;
-    const locked = RESP_LOCK[s]||[];
     let trs = r.map(a=>{
       const [sb,st] = STCOL[a.status]||["#eee","#333"];
       const [pb,pt] = PRCOL[a.prioridade]||["#eee","#333"];
       const stOpts = ["A Fazer","Em Andamento","Pendente","Concluído","Continuidade da Semana Anterior"].map(o=>`<option ${o===a.status?"selected":""}>${o}</option>`).join("");
       const prOpts = ["Alta","Média","Baixa"].map(o=>`<option ${o===a.prioridade?"selected":""}>${o}</option>`).join("");
+      const opcoes = opcoesResp(s, a.responsavel);
       let respCell;
-      if(locked.length>1){
-        respCell = `<select class="resp-select" onchange="changeField('${a.id}','responsavel',this.value)">${locked.map(n=>`<option ${n===a.responsavel?"selected":""}>${n}</option>`).join("")}</select>`;
+      if(opcoes.length>1){
+        respCell = `<select class="resp-select" onchange="changeField('${a.id}','responsavel',this.value)">${opcoes.map(n=>`<option ${n===a.responsavel?"selected":""}>${escapeHtml(n)}</option>`).join("")}</select>`;
       } else {
-        respCell = `<span class="resp-fixed">${escapeHtml(a.responsavel||locked[0]||"")}</span>`;
+        respCell = `<span class="resp-fixed">${escapeHtml(a.responsavel||opcoes[0]||"")}</span>`;
       }
       return `<tr>
         <td class="c-atv ${a.status==='Concluído'?'done':''}"><div class="atv-edit" contenteditable="true" spellcheck="false" title="Clique para editar o nome" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" onblur="editarNome('${a.id}',this)">${escapeHtml(a.nome)}</div>${a.origem?`<div class="origem-tag" title="Origem desta atividade">&#8627; ${escapeHtml(a.origem)}</div>`:``}</td>
@@ -839,7 +869,7 @@ function renderDepartamentos(){
     if(!r.length) trs = `<tr class="empty-row"><td colspan="7">Sem atividades nesta semana.</td></tr>`;
     html += `<div class="board">
       <div class="bhead" style="background:${DEPCOLOR[s]}">
-        <div><div class="bt">${s}</div><div class="bmeta">${SUBT[s]} · ${open} em aberto</div></div>
+        <div><div class="bt">${s}</div><div class="bmeta">${subtituloSetor(s) ? escapeHtml(subtituloSetor(s)) + " · " : ""}${open} em aberto</div></div>
         <button class="addbtn" onclick="openModal('${s}')">+ Nova atividade</button>
       </div>
       <div class="dtbl-wrap"><table class="dtbl">
@@ -1152,13 +1182,16 @@ function openModal(setor){
   document.getElementById("f_or").checked = false;
   document.getElementById("f_or_wrap").style.display = "none";
   _destinosOR = [];
-  const locked = RESP_LOCK[setor]||[];
+  const locked = lideresDoSetor(setor);
   const wrap = document.getElementById("f_resp_wrap");
   if(locked.length>1){
     wrap.innerHTML = `<label>Responsável</label><div class="radiorow">` +
-      locked.map((n,i)=>`<label><input type="radio" name="f_resp_r" value="${n}" ${i===0?"checked":""}> ${n}</label>`).join("") + `</div>`;
+      locked.map((n,i)=>`<label><input type="radio" name="f_resp_r" value="${escapeAttr(n)}" ${i===0?"checked":""}> ${escapeHtml(n)}</label>`).join("") + `</div>`;
+  } else if(locked.length===1){
+    wrap.innerHTML = `<label>Responsável</label><input value="${escapeAttr(locked[0])}" disabled style="background:#F4F7F8;color:var(--muted)">`;
   } else {
-    wrap.innerHTML = `<label>Responsável</label><input value="${locked[0]||''}" disabled style="background:#F4F7F8;color:var(--muted)">`;
+    // setor ainda sem nenhuma atividade: não há de quem puxar o nome — digita
+    wrap.innerHTML = `<label>Responsável</label><input id="f_resp_txt" placeholder="Nome do responsável">`;
   }
   preencherSemanas("f_semana", currentWeek());
   document.getElementById("modal").classList.add("open");
@@ -1188,12 +1221,16 @@ function preencherSemanas(idSelect, selecionada){
    no banco daquela RAS — o Code.gs é quem conhece o ID de cada banco. */
 
 function getRespFromModal(){
-  const locked = RESP_LOCK[addSetor]||[];
+  const locked = lideresDoSetor(addSetor);
   if(locked.length>1){
     const r = document.querySelector('input[name="f_resp_r"]:checked');
     return r? r.value : locked[0];
   }
-  return locked[0]||"";
+  if(!locked.length){
+    const t = document.getElementById("f_resp_txt");
+    return t ? t.value.trim() : "";
+  }
+  return locked[0];
 }
 
 function toggleCopart(){
@@ -1203,12 +1240,12 @@ function toggleCopart(){
 }
 function fillCopartSetores(){
   // Um item por departamento (menos o setor principal). Cada item tem um
-  // checkbox e o responsável do setor: fixo (desabilitado) para a maioria,
-  // ou um seletor Júlio/João Vitor para a Diretoria.
+  // checkbox e o responsável do setor (líderes tirados dos dados): fixo
+  // (desabilitado) quando o setor tem um só, seletor quando tem mais.
   const list = document.getElementById("f_copart_list");
   const outros = DEPARTAMENTOS.filter(s=>s!==addSetor);
   list.innerHTML = outros.map(s=>{
-    const locked = RESP_LOCK[s]||[];
+    const locked = lideresDoSetor(s);
     const respCtrl = locked.length>1
       ? `<select class="cp-resp" data-setor="${escapeAttr(s)}">${locked.map(n=>`<option>${escapeHtml(n)}</option>`).join("")}</select>`
       : `<select class="cp-resp" data-setor="${escapeAttr(s)}" disabled><option>${escapeHtml(locked[0]||"")}</option></select>`;
@@ -1310,7 +1347,7 @@ function saveAtividade(){
     document.querySelectorAll(".cp-chk:checked").forEach(chk=>{
       const cSetor = chk.value;
       const sel = document.querySelector('.cp-resp[data-setor="'+cSetor.replace(/"/g,'\\"')+'"]');
-      const cResp = sel ? sel.value : ((RESP_LOCK[cSetor]||[])[0] || "");
+      const cResp = sel ? sel.value : (lideresDoSetor(cSetor)[0] || "");
       if(cSetor && cResp && !(cSetor===addSetor && cResp===respPrim)){
         criarEntrada(nome, cSetor, cResp, prioridade, status, semana, obs,
                      carimboOrigem("Coparticipacao", addSetor, respPrim));

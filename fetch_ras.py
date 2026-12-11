@@ -79,37 +79,78 @@ def _sa(s):
                    if unicodedata.category(c) != "Mn").lower().strip()
 
 
+# Segundo nome que, junto com o primeiro, forma o nome pelo qual a pessoa é
+# chamada (João Vitor, José Arthur, Ana Paula...). Lista de PRENOMES, não de
+# pessoas: quem entra ou sai da empresa não muda nada aqui.
+SEGUNDO_NOME_COMPOSTO = {"vitor", "victor", "paulo", "paula", "pedro", "marcos", "carlos",
+                         "arthur", "lucas", "gabriel", "henrique"}
+PARTICULAS = {"de", "da", "do", "das", "dos", "e"}
+
+
+def _partes(nome_conta):
+    """Palavras da 1ª pessoa do campo (people com várias vem 'A, B')."""
+    primeira = (nome_conta or "").split(",")[0]
+    # conta cadastrada em minúsculo no Notion ('felipe ...') aparece 'Felipe'
+    return [w[:1].upper() + w[1:] for w in primeira.split()]
+
+
 def curto(nome_conta):
     """Nome de conta do Notion (vem completo, ex.: 'Júlio César Gomes de
-    Morais Filho') -> nome curto que o site usa em RESP_LOCK ('Júlio').
+    Morais Filho') -> nome curto que o site mostra ('Júlio').
 
-    É isso que faz o <select> de Responsável da Diretoria casar a opção certa:
-    sem essa conversão o nome completo não bate com 'Júlio'/'João Vitor' e o
-    select cai sempre na 1ª opção, ignorando quem está no Notion.
-
-    Sem acento e case-insensitive, tolerante a sobrenomes. Se não reconhecer
-    ninguém, devolve '' e o chamador mantém o nome original do Notion.
+    Regra genérica (10/12/2026 — antes era uma regra fixa por pessoa):
+      - primeiro nome;
+      - primeiro + segundo, se o segundo é prenome de nome composto comum
+        (SEGUNDO_NOME_COMPOSTO): 'João Vitor Morais' -> 'João Vitor'.
+    Acento e caixa ficam como vieram do Notion. Vazio -> ''.
+    Colisão entre duas contas (dois 'Felipe') é resolvida em curtos().
     """
-    k = _sa(nome_conta)
-    if "hudson" in k:            return "Hudson"
-    if k.startswith("lohany"):   return "Lohany"
-    if k.startswith("julio"):    return "Júlio"
-    if "joao vitor" in k:        return "João Vitor"
-    if k.startswith("felipe"):   return "Felipe"
-    if k.startswith("paula"):    return "Paula"   # 'paula...' sim, 'ana paula' não
-    return ""
+    p = _partes(nome_conta)
+    if not p:
+        return ""
+    if len(p) > 1 and _sa(p[1]) in SEGUNDO_NOME_COMPOSTO:
+        return p[0] + " " + p[1]
+    return p[0]
+
+
+def _com_mais_um_nome(nome_conta, atual):
+    """Nome curto + o próximo nome da conta que não é partícula (de, da...):
+    'Felipe' de 'Felipe de Souza Lima' -> 'Felipe Souza'."""
+    p = _partes(nome_conta)
+    usados = len(atual.split())
+    resto = [x for x in p[usados:] if _sa(x) not in PARTICULAS]
+    return atual + (" " + resto[0] if resto else "")
+
+
+def curtos(nomes_conta):
+    """{nome da conta: nome curto} para um CONJUNTO de contas.
+
+    Igual a curto(), mas se duas contas diferentes dariam o mesmo nome curto
+    (dois 'Felipe ...'), as duas ganham mais um nome (o 1º sobrenome que não
+    é partícula), para o site não juntar duas pessoas no mesmo líder.
+    """
+    unicos = sorted({n for n in nomes_conta if (n or "").strip()})
+    base = {n: curto(n) for n in unicos}
+    contas_por_curto = {}
+    for n, c in base.items():
+        contas_por_curto.setdefault(_sa(c), set()).add(n)
+    return {n: (_com_mais_um_nome(n, c) if len(contas_por_curto[_sa(c)]) > 1 else c)
+            for n, c in base.items()}
 
 
 def build_atividades():
     out = []
-    for pg in query(DB_ATIV):
+    paginas = query(DB_ATIV)
+    # nome curto calculado sobre TODAS as contas de uma vez (resolve colisão)
+    mapa = curtos(g(pg["properties"], "Responsável", "Responsavel") for pg in paginas)
+    for pg in paginas:
         P = pg["properties"]
         resp_raw = g(P, "Responsável", "Responsavel")
         out.append({
             "id":          pg["id"],
             "nome":        g(P, "Nome", "Atividade"),
             "setor":       g(P, "Setor"),
-            "responsavel": curto(resp_raw) or resp_raw,   # nome curto p/ casar no site
+            "responsavel": mapa.get(resp_raw, "") or resp_raw,   # nome curto p/ casar no site
             "prioridade":  g(P, "Prioridade"),
             "status":      g(P, "Status"),
             "semana":      g(P, "Semana"),
