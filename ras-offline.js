@@ -116,6 +116,51 @@
     return _buscando;
   }
 
+  /* 10/12 — LER DO BANCO: no endereço novo, a RAS pergunta ao Worker portal-api se já deve ler do
+     banco (espelho do Notion no Supabase) em vez do arquivo dist/. Quem decide é o servidor:
+     GET /api/ras/<chave>/modo -> { modo, usarNovo } (usarNovo = "novo", ou "teste" com ADM/MASTER no
+     token assinado). Só com usarNovo === true busca /api/ras/<chave>/dados (mesmo formato do arquivo).
+     Qualquer erro, demora ou formato estranho: lê o arquivo de sempre. No github.io: só o arquivo.
+     O token vai no cabeçalho X-Sessao, nunca na URL. */
+  const CHAVES_RAS = { "RAS-SEMANAL":"semanal", "RAS-FINANCEIRO":"financeiro", "RAS-COMPRAS":"compras",
+                       "RAS-PROJETOS":"projetos", "RAS-POS-OBRAS":"posobra", "RAS-OBRAS":"obras" };
+  const TEMPO_API = 8000;              // banco lento não pode segurar a tela: cai no arquivo
+  let _modo = null;                    // uma pergunta de modo por carregamento da página
+  function chaveRas(){ return CHAVES_RAS[(PASTA.split("/").filter(Boolean)[0] || "").toUpperCase()] || ""; }
+  async function apiJson(url, tok){
+    const ctl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    const t = ctl ? setTimeout(() => ctl.abort(), TEMPO_API) : 0;
+    try{
+      const r = await fetch(url, { headers: { "X-Sessao": tok }, credentials:"same-origin", cache:"no-store",
+                                   signal: ctl ? ctl.signal : undefined });
+      if(!r || !r.ok) throw new Error("api " + (r && r.status));
+      return await r.json();
+    } finally { if(t) clearTimeout(t); }
+  }
+  async function doBanco(tipo){
+    if(location.hostname !== HOST_NOVO) return null;
+    const chave = chaveRas(); if(!chave) return null;
+    let tok = tokenSessao();
+    if(!tok && await buscarSessao()) tok = tokenSessao();
+    if(!tok) return null;
+    if(!_modo) _modo = apiJson(`/api/ras/${chave}/modo`, tok).catch(() => null);
+    const m = await _modo;
+    if(!m || m.usarNovo !== true) return null;
+    const d = await apiJson(`/api/ras/${chave}/dados?tipo=${encodeURIComponent(tipo)}`, tok);
+    const lista = tipo === "obras" ? "obras" : "atividades";
+    if(!d || typeof d !== "object" || !Array.isArray(d[lista])) throw new Error("formato");
+    return d;
+  }
+  /* Substitui o fetch("dist/...json") do boot(). Rejeita só se o ARQUIVO também falhar
+     (aí o boot() usa os dados de exemplo, como antes). */
+  async function lerDados(arquivo, tipo){
+    try{ const d = await doBanco(tipo || "atividades"); if(d) return d; }
+    catch(e){ console.warn("[ras-offline] banco indisponível, lendo o arquivo", e && e.message); }
+    const r = await fetch(arquivo);
+    if(!r || !r.ok) throw new Error("arquivo " + (r && r.status));
+    return r.json();
+  }
+
   /* "2026-09-21T07:42:51" (sem fuso) = UTC, igual ao mostrarUltimaAtualizacao() */
   function msDe(iso){
     if(!iso) return 0;
@@ -357,5 +402,5 @@
   }
 
   window.RasOffline = { enviar, drenar, aplicar, estado, editarCriacao, cancelarCriacao, pendentes, onde,
-                        temSessao: () => !!tokenSessao() };
+                        temSessao: () => !!tokenSessao(), lerDados };
 })();
