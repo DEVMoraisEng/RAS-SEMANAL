@@ -169,7 +169,7 @@ def api_ok(tok):
 def test_endereco_novo_sem_sessao_pega_pelo_cracha_e_envia():
     tok = token()
     r = rodar([{"enviar": CRIAR}, {"drenar": True}], host=NOVO, api=api_ok(tok))
-    envios = [u for u in r["fetches"] if u != "/api/sessao"]
+    envios = [u for u in r["fetches"] if not u.startswith("/api/")]   # /api/ras/<chave>/modo: ver test_ras_gravar_worker
     assert "/api/sessao" in r["fetches"]
     assert len(envios) == 1 and "action=create" in envios[0] and "token=" in envios[0]
     assert r["pendentes"] == 0
@@ -193,10 +193,11 @@ def test_com_sessao_valida_nao_chama_a_api():
     tok = token()
     r = rodar([{"enviar": CRIAR}, {"drenar": True}], host=NOVO, api=api_ok(token()),
               local={"morais_sessao": sessao_json(tok)})
-    assert "/api/sessao" not in r["fetches"] and len(r["fetches"]) == 1 and "token=" in r["fetches"][0]
+    envios = [u for u in r["fetches"] if not u.startswith("/api/ras/")]
+    assert "/api/sessao" not in r["fetches"] and len(envios) == 1 and "token=" in envios[0]
 
 
 def test_endereco_novo_nao_manda_duas_vezes_com_drenar_repetido():
     tok = token()
     r = rodar([{"enviar": CRIAR}, {"drenar": True}, {"drenar": True}], host=NOVO, api=api_ok(tok))
-    assert len([u for u in r["fetches"] if u != "/api/sessao"]) == 1
+    assert len([u for u in r["fetches"] if not u.startswith("/api/")]) == 1

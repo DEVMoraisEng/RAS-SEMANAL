@@ -192,9 +192,41 @@
   }
 
   /* ---------------- envio ---------------- */
+  /* 12/12 — GRAVAR SEM APPS SCRIPT: no endereço novo, com o servidor mandando ler do banco (usarNovo), o pedido
+     vai ao Worker portal-api (POST /api/ras/<chave>/gravar, mesmos campos, token no cabeçalho X-Sessao). Quem
+     decide se grava no banco, direto no Notion ou ainda pelo Apps Script é a configuração da RAS no servidor.
+     Resposta: ok = enviado; 401 ou 5xx = fica na fila; outra recusa (sem permissão, id inválido) = sai da fila com
+     aviso, igual ao Apps Script de hoje, que recusava calado. Sem rede ou fora do endereço novo: caminho de sempre. */
+  async function modoNovo(tok){
+    if(location.hostname !== HOST_NOVO) return false;
+    const chave = chaveRas(); if(!chave) return false;
+    if(!_modo) _modo = apiJson(`/api/ras/${chave}/modo`, tok).catch(() => null);
+    const m = await _modo;
+    if(!m) _modo = null;                         // sem resposta (rede, servidor): pergunta de novo no próximo envio
+    return !!(m && m.usarNovo === true);
+  }
+  async function mandarWorker(dados, tok){
+    const fd = new FormData();
+    Object.entries(dados).forEach(([k, v]) => { if(k !== "token") fd.append(k, v == null ? "" : String(v)); });
+    const ctl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    const t = ctl ? setTimeout(() => ctl.abort(), TEMPO_MAX) : 0;
+    try{
+      const r = await fetch(`/api/ras/${chaveRas()}/gravar`, { method:"POST", body: fd, headers: { "X-Sessao": tok },
+                                                               credentials:"same-origin", cache:"no-store",
+                                                               signal: ctl ? ctl.signal : undefined });
+      if(r.ok) return true;
+      if(r.status === 401 || r.status >= 500) return false;
+      let erro = ""; try{ erro = ((await r.json()) || {}).erro || ""; }catch(e){}
+      console.warn("[ras-offline] servidor recusou", r.status, erro);
+      avisar("O servidor recusou uma alteração" + (erro ? " (" + erro + ")" : "") + ".");
+      return true;
+    }catch(e){ return false; }
+    finally{ if(t) clearTimeout(t); }
+  }
   async function mandar(dados){
     const url = endpoint(); if(!url) return false;
     const tok = tokenSessao(); if(!tok) return false;   // sem sessão: fica na fila
+    if(await modoNovo(tok)) return mandarWorker(dados, tok);
     const qs = Object.entries(Object.assign({}, dados, { token: tok }))
       .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v ?? "")}`).join("&");
     const ctl = (typeof AbortController !== "undefined") ? new AbortController() : null;
