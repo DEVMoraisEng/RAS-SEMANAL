@@ -214,7 +214,7 @@
       const r = await fetch(`/api/ras/${chaveRas()}/gravar`, { method:"POST", body: fd, headers: { "X-Sessao": tok },
                                                                credentials:"same-origin", cache:"no-store",
                                                                signal: ctl ? ctl.signal : undefined });
-      if(r.ok) return true;
+      if(r.ok){ let j = null; try{ j = await r.json(); }catch(e){} return (j && typeof j === "object") ? j : true; }
       if(r.status === 401 || r.status >= 500) return false;
       let erro = ""; try{ erro = ((await r.json()) || {}).erro || ""; }catch(e){}
       console.warn("[ras-offline] servidor recusou", r.status, erro);
@@ -257,7 +257,15 @@
         if(!prox) break;
         const ok = await mandar(prox.dados);
         if(!ok) break;                         // rede caiu: para e tenta depois
-        mexer(a => { const o = a.find(x => x.opId === prox.opId); if(o) o.enviado = Date.now(); });
+        const sid = (ok && typeof ok === "object" && ok.id && /^create/.test((prox.dados || {}).action || "")) ? String(ok.id) : "";
+        mexer(a => {
+          const o = a.find(x => x.opId === prox.opId); if(!o) return;
+          o.enviado = Date.now();
+          if(sid && o.localId){
+            o.servidorId = sid;                  // 13/12: editar/apagar depois do envio vão para este id
+            a.forEach(x => { if(!x.enviado && x.dados && x.dados.id === o.localId) x.dados.id = sid; });
+          }
+        });
         pintar();
       }
     };
@@ -296,17 +304,21 @@
       return a.slice();
     });
 
+    if(obras) _idsObras = new Set(obras.map(x => x && x.id).filter(Boolean));
+    const mesmoId = (a, b) => String(a || "").replace(/-/g, "") === String(b || "").replace(/-/g, "");
     ops.sort((x, y) => x.ts - y.ts).forEach(o => {
       const d = o.dados || {};
       switch(d.action){
         case "create":
           if(d.ras) return;                    // enviada para OUTRA RAS: não aparece aqui
-          if(ativ && o.item && o.localId && !ativ.some(x => x.id === o.localId))
-            ativ.push(Object.assign({}, o.item, { id:o.localId }));
+          if(ativ && o.item && o.localId && !ativ.some(x => x.id === o.localId || (o.servidorId && mesmoId(x.id, o.servidorId))))
+            ativ.push(Object.assign({}, o.item, { id:o.servidorId || o.localId }));
           return;
         case "create_obra":
-          if(obras && o.item && o.localId && !obras.some(x => x.id === o.localId))
-            obras.push(Object.assign({}, o.item, { id:o.localId }));
+          if(obras && o.item && o.localId && !obras.some(x => x.id === o.localId || (o.servidorId && mesmoId(x.id, o.servidorId)))){
+            obras.push(Object.assign({}, o.item, { id:o.servidorId || o.localId }));
+            if(_idsObras) _idsObras.add(o.servidorId || o.localId);
+          }
           return;
         case "update":      { const x = ativ  && ativ.find(y => y.id === d.id);  if(x) x[d.field] = d.value; return; }
         case "update_obra": { const x = obras && obras.find(y => y.id === d.id); if(x) x[d.field] = d.value; return; }
@@ -323,14 +335,35 @@
    *  - se a criação AINDA está na fila, editar/excluir mexe direto nela (a
    *    atividade já nasce certa no Notion, ou nem nasce);
    *  - se já foi enviada, não existe como editar pelo ID — a tela avisa. */
-  function acharCriacao(a, localId){ return a.find(o => o.localId === localId); }
+  function acharCriacao(a, localId){ return a.find(o => o.localId === localId || (o.servidorId && o.servidorId === localId)); }
 
+  /* 13/12 — com o servidor novo, a criação enviada já tem id no banco (local-<uuid> até a fila criar no Notion,
+     ou o id do Notion no caminho direto). Esse id aceita edição e exclusão na hora, então a tela não precisa
+     esperar a próxima atualização: estado() devolve "servidor" e editar/apagar viram pedidos normais com ele. */
+  let _idsObras = null;
+  const ID_SERVIDOR = /^local-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+  function idServidor(o, id){
+    if(o && o.enviado && o.servidorId) return o.servidorId;
+    if(!o && ID_SERVIDOR.test(String(id || ""))) return String(id);   // criado no banco (outro aparelho ou já limpo daqui)
+    return "";
+  }
+  function ehObra(o, id){
+    if(o) return o.dados && o.dados.action === "create_obra";
+    return !!(_idsObras && _idsObras.has(id));
+  }
   function estado(localId){
     const o = acharCriacao(ler(), localId);
+    if(idServidor(o, localId)) return "servidor";
     if(!o) return null;
     return o.enviado ? "enviado" : "pendente";
   }
   function editarCriacao(localId, field, value){
+    const o0 = acharCriacao(ler(), localId), sid = idServidor(o0, localId);
+    if(sid){
+      mexer(a => { const o = acharCriacao(a, localId); if(o && o.item) o.item[field] = value; });
+      enviar({ action: ehObra(o0, localId) ? "update_obra" : "update", id: sid, field, value });
+      return true;
+    }
     return mexer(a => {
       const o = acharCriacao(a, localId);
       if(!o || o.enviado) return false;
@@ -341,6 +374,13 @@
     });
   }
   function cancelarCriacao(localId){
+    const o0 = acharCriacao(ler(), localId), sid = idServidor(o0, localId);
+    if(sid){
+      const obra = ehObra(o0, localId);
+      mexer(a => { const i = a.findIndex(o => o === o0 || (o0 && o.opId === o0.opId)); if(i >= 0) a.splice(i, 1); });
+      enviar({ action: obra ? "delete_obra" : "delete", id: sid });
+      return true;
+    }
     const ok = mexer(a => {
       const i = a.findIndex(o => o.localId === localId && !o.enviado);
       if(i < 0) return false;
