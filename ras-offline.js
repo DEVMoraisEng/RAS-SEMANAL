@@ -149,6 +149,7 @@
     const d = await apiJson(`/api/ras/${chave}/dados?tipo=${encodeURIComponent(tipo)}`, tok);
     const lista = tipo === "obras" ? "obras" : "atividades";
     if(!d || typeof d !== "object" || !Array.isArray(d[lista])) throw new Error("formato");
+    _doBanco = true;                             // aplicar(): o banco já tem tudo o que o Worker aceitou
     return d;
   }
   /* Substitui o fetch("dist/...json") do boot(). Rejeita só se o ARQUIVO também falhar
@@ -261,6 +262,7 @@
         mexer(a => {
           const o = a.find(x => x.opId === prox.opId); if(!o) return;
           o.enviado = Date.now();
+          if(ok && typeof ok === "object" && ok.ok) o.peloServidor = true;   // gravado no banco/Notion pelo Worker
           if(sid && o.localId){
             o.servidorId = sid;                  // 13/12: editar/apagar depois do envio vão para este id
             a.forEach(x => { if(!x.enviado && x.dados && x.dados.id === o.localId) x.dados.id = sid; });
@@ -292,11 +294,15 @@
     const gerado = msDe(opts.geradoEm);
     const agora = Date.now();
 
-    /* limpa o que o arquivo publicado já contém */
+    /* limpa o que o arquivo publicado já contém. Lido do banco: o que o Worker aceitou já está lá (a gravação no
+       banco é na hora), então a cópia local sai — senão a criação aparecia duas vezes depois que a fila cria a
+       página no Notion (id novo do Notion na lista, id local-<uuid> na cópia). */
+    const doBanco = _doBanco;
     const ops = mexer(a => {
       for(let i = a.length - 1; i >= 0; i--){
         const o = a[i];
         if(!o.enviado) continue;
+        if(doBanco && o.peloServidor){ a.splice(i, 1); continue; }
         const publicado = gerado && gerado >= o.enviado + MARGEM;
         const velho = agora - o.enviado > VIDA_MAX;
         if(publicado || velho) a.splice(i, 1);
@@ -340,7 +346,7 @@
   /* 13/12 — com o servidor novo, a criação enviada já tem id no banco (local-<uuid> até a fila criar no Notion,
      ou o id do Notion no caminho direto). Esse id aceita edição e exclusão na hora, então a tela não precisa
      esperar a próxima atualização: estado() devolve "servidor" e editar/apagar viram pedidos normais com ele. */
-  let _idsObras = null;
+  let _idsObras = null, _doBanco = false;
   const ID_SERVIDOR = /^local-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
   function idServidor(o, id){
     if(o && o.enviado && o.servidorId) return o.servidorId;
