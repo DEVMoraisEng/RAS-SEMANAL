@@ -245,7 +245,25 @@ def test_dois_arquivos_em_paralelo_perguntam_o_modo_uma_vez_e_leem_do_banco():
     assert urls(r).count(MODO) == 1
     assert r["lidos"][0]["atividades"][0]["id"] == "banco-1"
     assert r["lidos"][1]["obras"][0]["id"] == "ob-banco"
-    assert ARQ not in urls(r) and ARQ_OB not in urls(r)
+    # o arquivo de atividades não é lido; o de obras só para o aviso "sem par em Documentos" (doc), que o banco não tem
+    assert ARQ not in urls(r)
+    assert "doc" not in r["lidos"][1]["obras"][0]
+
+
+def test_obras_do_banco_pegam_o_aviso_de_documentos_do_arquivo_pelo_id():
+    """14/12/2026: o doc (sem par em Documentos) vem do fetch_ras.py; lendo do banco, as obras o pegam do arquivo."""
+    arq = {"obras": [{"id": "ob-1", "doc": {"status": "ok"}},
+                     {"id": "ob-2", "doc": {"status": "sugestao", "sugestoes": [{"endereco": "X"}]}}]}
+    banco = {"obras": [{"id": "ob-2", "nome": "do banco"}, {"id": "ob-1"}, {"id": "ob-3"}]}
+    rotas = {ARQ: DO_ARQUIVO, ARQ_OB: arq, MODO: {"modo": "novo", "usarNovo": True}, DADOS: DO_BANCO, DADOS_OB: banco}
+    r = rodar(NOVO, rotas, ler=DOIS, paralelo=True)
+    ob = r["lidos"][1]["obras"]
+    assert [o["id"] for o in ob] == ["ob-2", "ob-1", "ob-3"] and ob[0]["nome"] == "do banco"
+    assert ob[0]["doc"]["status"] == "sugestao" and ob[1]["doc"] == {"status": "ok"} and "doc" not in ob[2]
+    # banco que já traz o doc não relê o arquivo
+    banco2 = {"obras": [{"id": "ob-1", "doc": {"status": "nao_encontrado"}}]}
+    r = rodar(NOVO, dict(rotas, **{DADOS_OB: banco2}), ler=DOIS, paralelo=True)
+    assert ARQ_OB not in urls(r) and r["lidos"][1]["obras"][0]["doc"]["status"] == "nao_encontrado"
 
 
 def test_dois_arquivos_em_paralelo_sem_sessao_pegam_pelo_cracha():
