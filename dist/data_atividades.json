@@ -1,5 +1,5 @@
 {
-  "geradoEm": "2026-12-14T15:53:23",
+  "geradoEm": "2026-12-14T16:57:33",
   "statusOptions": [
     "Continuidade da Semana Anterior",
     "A Fazer",
@@ -102,7 +102,7 @@
       "setor": "Projetos e Desenvolvimento",
       "responsavel": "Felipe",
       "prioridade": "Média",
-      "status": "Continuidade da Semana Anterior",
+      "status": "Concluído",
       "semana": "2026-12-14",
       "obs": "O fluxo foi ajustado, mas não fizemos nenhum disparo sobre a mudança do número",
       "origem": "Coparticipacao › RAS Líderes › Comercial › Hudson"
@@ -113,7 +113,7 @@
       "setor": "Comercial",
       "responsavel": "Hudson",
       "prioridade": "Média",
-      "status": "Continuidade da Semana Anterior",
+      "status": "Concluído",
       "semana": "2026-12-14",
       "obs": "O fluxo foi ajustado, mas não fizemos nenhum disparo sobre a mudança do número",
       "origem": ""
@@ -201,7 +201,7 @@
       "setor": "Comercial",
       "responsavel": "Hudson",
       "prioridade": "Média",
-      "status": "Em Andamento",
+      "status": "Concluído",
       "semana": "2026-12-14",
       "obs": "",
       "origem": ""
