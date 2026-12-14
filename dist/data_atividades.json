@@ -1,5 +1,5 @@
 {
-  "geradoEm": "2026-12-14T06:49:04",
+  "geradoEm": "2026-12-14T15:53:23",
   "statusOptions": [
     "Continuidade da Semana Anterior",
     "A Fazer",
@@ -9,13 +9,57 @@
   ],
   "atividades": [
     {
+      "id": "436c5ab5-32d3-81d0-a91b-f25846b534fe",
+      "nome": "Validar PREMIAÇÃO para os melhores corretores do ano",
+      "setor": "Comercial",
+      "responsavel": "Hudson",
+      "prioridade": "Média",
+      "status": "Em Andamento",
+      "semana": "2026-12-14",
+      "obs": "",
+      "origem": ""
+    },
+    {
+      "id": "436c5ab5-32d3-8142-a602-e08543862c64",
+      "nome": "Acompanhar processo novo de marketing com a Coala/ usar peças especificas de fim de ano com a grifo.",
+      "setor": "Comercial",
+      "responsavel": "Hudson",
+      "prioridade": "Média",
+      "status": "Em Andamento",
+      "semana": "2026-12-14",
+      "obs": "",
+      "origem": ""
+    },
+    {
+      "id": "436c5ab5-32d3-8140-b1f0-e556e5d75fbb",
+      "nome": "Aguardando caixa liberar novas avaliações (aumentar as vendas das casas de rua)",
+      "setor": "Comercial",
+      "responsavel": "Hudson",
+      "prioridade": "Alta",
+      "status": "Em Andamento",
+      "semana": "2026-12-14",
+      "obs": "",
+      "origem": ""
+    },
+    {
+      "id": "436c5ab5-32d3-81d6-a63b-f2f977ac70fb",
+      "nome": "Desenvolvimento de processos comerciais (NAUE)",
+      "setor": "Comercial",
+      "responsavel": "Hudson",
+      "prioridade": "Média",
+      "status": "Em Andamento",
+      "semana": "2026-12-14",
+      "obs": "",
+      "origem": ""
+    },
+    {
       "id": "433c5ab5-32d3-819f-bd94-fad3d87b6e52",
       "nome": "teste",
       "setor": "Financeiro",
       "responsavel": "Lohany",
       "prioridade": "Média",
-      "status": "A Fazer",
-      "semana": "2026-12-07",
+      "status": "Continuidade da Semana Anterior",
+      "semana": "2026-12-14",
       "obs": "",
       "origem": ""
     },
@@ -26,7 +70,7 @@
       "responsavel": "Felipe",
       "prioridade": "Média",
       "status": "Continuidade da Semana Anterior",
-      "semana": "2026-12-07",
+      "semana": "2026-12-14",
       "obs": "",
       "origem": ""
     },
@@ -37,7 +81,7 @@
       "responsavel": "Paula",
       "prioridade": "Média",
       "status": "Continuidade da Semana Anterior",
-      "semana": "2026-12-07",
+      "semana": "2026-12-14",
       "obs": "",
       "origem": "Enviada de › RAS Obras › Guilherme"
     },
@@ -48,7 +92,7 @@
       "responsavel": "Paula",
       "prioridade": "Média",
       "status": "Continuidade da Semana Anterior",
-      "semana": "2026-12-07",
+      "semana": "2026-12-14",
       "obs": "",
       "origem": ""
     },
@@ -59,7 +103,7 @@
       "responsavel": "Felipe",
       "prioridade": "Média",
       "status": "Continuidade da Semana Anterior",
-      "semana": "2026-12-07",
+      "semana": "2026-12-14",
       "obs": "O fluxo foi ajustado, mas não fizemos nenhum disparo sobre a mudança do número",
       "origem": "Coparticipacao › RAS Líderes › Comercial › Hudson"
     },
@@ -70,7 +114,7 @@
       "responsavel": "Hudson",
       "prioridade": "Média",
       "status": "Continuidade da Semana Anterior",
-      "semana": "2026-12-07",
+      "semana": "2026-12-14",
       "obs": "O fluxo foi ajustado, mas não fizemos nenhum disparo sobre a mudança do número",
       "origem": ""
     },
@@ -147,7 +191,7 @@
       "responsavel": "Paula",
       "prioridade": "Média",
       "status": "Em Andamento",
-      "semana": "2026-12-07",
+      "semana": "2026-12-14",
       "obs": "",
       "origem": ""
     },
@@ -158,7 +202,7 @@
       "responsavel": "Hudson",
       "prioridade": "Média",
       "status": "Em Andamento",
-      "semana": "2026-12-07",
+      "semana": "2026-12-14",
       "obs": "",
       "origem": ""
     },
@@ -235,7 +279,7 @@
       "responsavel": "Júlio",
       "prioridade": "Média",
       "status": "Em Andamento",
-      "semana": "2026-12-07",
+      "semana": "2026-12-14",
       "obs": "",
       "origem": ""
     },
@@ -257,7 +301,7 @@
       "responsavel": "Felipe",
       "prioridade": "Média",
       "status": "Continuidade da Semana Anterior",
-      "semana": "2026-12-07",
+      "semana": "2026-12-14",
       "obs": "",
       "origem": ""
     },
@@ -345,7 +389,7 @@
       "responsavel": "Júlio",
       "prioridade": "Média",
       "status": "Continuidade da Semana Anterior",
-      "semana": "2026-12-07",
+      "semana": "2026-12-14",
       "obs": "",
       "origem": ""
     },
@@ -356,7 +400,7 @@
       "responsavel": "Júlio",
       "prioridade": "Média",
       "status": "Em Andamento",
-      "semana": "2026-12-07",
+      "semana": "2026-12-14",
       "obs": "",
       "origem": ""
     },
@@ -400,7 +444,7 @@
       "responsavel": "Hudson",
       "prioridade": "Média",
       "status": "Em Andamento",
-      "semana": "2026-12-07",
+      "semana": "2026-12-14",
       "obs": "",
       "origem": ""
     },
@@ -421,8 +465,8 @@
       "setor": "Financeiro",
       "responsavel": "Lohany",
       "prioridade": "Média",
-      "status": "Pendente",
-      "semana": "2026-12-07",
+      "status": "Continuidade da Semana Anterior",
+      "semana": "2026-12-14",
       "obs": "",
       "origem": ""
     },
@@ -432,8 +476,8 @@
       "setor": "Financeiro",
       "responsavel": "Lohany",
       "prioridade": "Média",
-      "status": "Pendente",
-      "semana": "2026-12-07",
+      "status": "Continuidade da Semana Anterior",
+      "semana": "2026-12-14",
       "obs": "",
       "origem": ""
     },
@@ -510,7 +554,7 @@
       "responsavel": "Hudson",
       "prioridade": "Média",
       "status": "Em Andamento",
-      "semana": "2026-12-07",
+      "semana": "2026-12-14",
       "obs": "",
       "origem": ""
     },
@@ -532,7 +576,7 @@
       "responsavel": "João Vítor",
       "prioridade": "Média",
       "status": "Em Andamento",
-      "semana": "2026-12-07",
+      "semana": "2026-12-14",
       "obs": "Apos demanda mínima",
       "origem": "Coparticipacao › RAS Líderes › Comercial › Hudson"
     },
@@ -543,7 +587,7 @@
       "responsavel": "Hudson",
       "prioridade": "Média",
       "status": "Em Andamento",
-      "semana": "2026-12-07",
+      "semana": "2026-12-14",
       "obs": "Apos demanda mínima",
       "origem": ""
     },
@@ -740,8 +784,8 @@
       "setor": "Financeiro",
       "responsavel": "Lohany",
       "prioridade": "Média",
-      "status": "Pendente",
-      "semana": "2026-12-07",
+      "status": "Continuidade da Semana Anterior",
+      "semana": "2026-12-14",
       "obs": "Vou criar uma aba de financeiro dentro do portal onde ele vai atualizar diariamente analisando TODOS lançamentos financeiros que foram criados no dia, e sempre vai analisar os pagamentos anteriores daquele fornecedor e acusar se tiver algo diferente (CNPJ, chave pix, boletos e etc)\n\nAlém disso, vou colocar para conferir as categorias também.",
       "origem": ""
     },
@@ -818,7 +862,7 @@
       "responsavel": "Júlio",
       "prioridade": "Média",
       "status": "Em Andamento",
-      "semana": "2026-12-07",
+      "semana": "2026-12-14",
       "obs": "",
       "origem": ""
     },
@@ -1093,7 +1137,7 @@
       "responsavel": "Hudson",
       "prioridade": "Média",
       "status": "Em Andamento",
-      "semana": "2026-12-07",
+      "semana": "2026-12-14",
       "obs": "",
       "origem": "Coparticipacao › RAS Líderes › Diretoria › João Vitor"
     },
