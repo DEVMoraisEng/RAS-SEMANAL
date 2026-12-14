@@ -152,10 +152,21 @@
     _doBanco = true;                             // aplicar(): o banco já tem tudo o que o Worker aceitou
     return d;
   }
+  /* 14/12/2026: o aviso "sem par em Documentos" (o.doc) é calculado pelo fetch_ras.py ao gerar o arquivo e o banco
+     não tem. Lendo do banco, as obras pegam o doc do arquivo pelo id (sem o arquivo, ficam sem aviso, como antes). */
+  async function completarDoArquivo(d, arquivo, tipo){
+    if(tipo !== "obras" || !Array.isArray(d.obras) || d.obras.every(o => o && o.doc)) return;
+    try{
+      const r = await fetch(arquivo, { cache:"no-store" }); if(!r || !r.ok) return;
+      const a = await r.json(), porId = {};
+      (a && Array.isArray(a.obras) ? a.obras : []).forEach(o => { if(o && o.id && o.doc) porId[String(o.id).replace(/-/g,"")] = o.doc; });
+      d.obras.forEach(o => { const doc = o && !o.doc && porId[String(o.id||"").replace(/-/g,"")]; if(doc) o.doc = doc; });
+    }catch(e){ /* sem o arquivo: sem aviso */ }
+  }
   /* Substitui o fetch("dist/...json") do boot(). Rejeita só se o ARQUIVO também falhar
      (aí o boot() usa os dados de exemplo, como antes). */
   async function lerDados(arquivo, tipo){
-    try{ const d = await doBanco(tipo || "atividades"); if(d) return d; }
+    try{ const d = await doBanco(tipo || "atividades"); if(d){ await completarDoArquivo(d, arquivo, tipo); return d; } }
     catch(e){ console.warn("[ras-offline] banco indisponível, lendo o arquivo", e && e.message); }
     const r = await fetch(arquivo);
     if(!r || !r.ok) throw new Error("arquivo " + (r && r.status));
