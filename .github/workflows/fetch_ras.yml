@@ -2,7 +2,8 @@ name: RAS - atualizar dados (leitura)
 
 on:
   schedule:
-    - cron: "0 */1 * * *"   # rede de segurança: a cada 1h (pega edições feitas direto no Notion, caso não haja webhook)
+    # 16/12 (custo do Actions; a tela lê ao vivo pelo portal novo e este arquivo é só a reserva): 1 vez por dia
+    - cron: "17 9 * * *"
   workflow_dispatch: {}
   repository_dispatch:
     types: [ras_update]     # disparado pelo Apps Script (throttle de 15 min) quando o site altera o Notion
@@ -14,12 +15,17 @@ concurrency:
 
 jobs:
   fetch:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
     permissions:
       contents: write   # necessário para o git push no final do job
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      # a ubuntu-slim já traz python3; o setup-python só entra se faltar
+      - id: py
+        run: command -v python3 >/dev/null && python3 -c 'import sys; assert sys.version_info >= (3, 10)' && echo tem=1 >> "$GITHUB_OUTPUT" || true
+      - if: steps.py.outputs.tem != '1'
+        uses: actions/setup-python@v5
         with:
           python-version: "3.11"
       - run: python3 fetch_ras.py
