@@ -165,7 +165,9 @@
   }
   /* Substitui o fetch("dist/...json") do boot(). Rejeita só se o ARQUIVO também falhar
      (aí o boot() usa os dados de exemplo, como antes). */
-  async function lerDados(arquivo, tipo){
+  async function lerDados(arquivo, tipo, opts){
+    /* 15/12 (ao vivo): releitura só do banco; sem o banco, a tela fica como está (o arquivo publicado é mais velho) */
+    if(opts && opts.soBanco){ const d = await doBanco(tipo || "atividades"); if(!d) throw new Error("sem banco"); return d; }
     try{ const d = await doBanco(tipo || "atividades"); if(d){ await completarDoArquivo(d, arquivo, tipo); return d; } }
     catch(e){ console.warn("[ras-offline] banco indisponível, lendo o arquivo", e && e.message); }
     const r = await fetch(arquivo);
@@ -490,6 +492,67 @@
     });
   }
 
+  /* ---------------- AO VIVO (15/12/2026) ----------------
+     Pedido do Morais: na reunião da RAS uma pessoa mostra na TV e as outras ficam com o PC aberto; toda tela tem de
+     mostrar na hora o que alguém acrescentou ou mudou. O Worker, depois de gravar, avisa pelo Realtime do Supabase
+     (canal "portal", evento "mudou", {tela:"ras", ras:<chave>, quem}); o aviso não leva dado nenhum. Ao receber, a
+     tela relê os dados do banco (com login, pelo caminho de sempre) e redesenha sem recarregar a página, mantendo a
+     semana escolhida e a rolagem. Se a pessoa estiver digitando, com uma janela aberta ou com envio pendente, espera
+     terminar. Reserva: relê também a cada 2 min com a aba visível (pega o que for mudado direto no Notion). Fora do
+     endereço novo, sem o banco ou sem o Realtime: tudo como antes. A página fornece window.rasAoVivoRecarregar. */
+  const AO_VIVO_RESERVA = 2 * 60 * 1000;
+  let _avTimer = 0, _avUltima = Date.now();
+  function editando(){
+    const ae = document.activeElement;
+    if(ae && (/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) || ae.isContentEditable) && ae.id !== "week") return true;
+    return !!document.querySelector(".modal.open");
+  }
+  function aoVivoAgendar(espera){
+    clearTimeout(_avTimer);
+    _avTimer = setTimeout(aoVivoRodar, espera == null ? 600 : espera);
+  }
+  async function aoVivoRodar(){
+    if(typeof window.rasAoVivoRecarregar !== "function") return;
+    if(document.hidden) return;                                   // volta a olhar ao ficar visível
+    if(editando() || pendentes() || _drenando){ aoVivoAgendar(2000); return; }
+    _avUltima = Date.now();
+    try{ await window.rasAoVivoRecarregar(); }catch(e){ console.warn("[ras-offline] ao vivo: releitura falhou", e && e.message); }
+  }
+  async function aoVivoIniciar(){
+    if(location.hostname !== HOST_NOVO || !chaveRas()) return;
+    let tok = tokenSessao();
+    if(!tok && await buscarSessao()) tok = tokenSessao();
+    if(!tok || !(await modoNovo(tok))) return;
+    setInterval(() => { if(!document.hidden && Date.now() - _avUltima >= AO_VIVO_RESERVA) aoVivoAgendar(0); }, 30000);
+    document.addEventListener("visibilitychange", () => { if(!document.hidden && Date.now() - _avUltima >= 30000) aoVivoAgendar(300); });
+    let cfg = null;
+    try{ cfg = JSON.parse(sessionStorage.getItem("morais_aovivo") || "null"); }catch(e){}
+    if(!cfg){
+      try{
+        const r = await fetch("/api/acao/aoVivoConfig", { method:"POST", headers:{ "X-Sessao": tok, "Content-Type":"application/json" },
+                                                         body:"{}", credentials:"same-origin", cache:"no-store" });
+        const j = r.ok ? await r.json() : null;
+        if(j && j.ok && j.url && j.anon) cfg = { url:j.url, anon:j.anon, canal:j.canal || "portal" };
+      }catch(e){}
+      if(!cfg) return;                                            // sem Realtime: fica a releitura de reserva
+      try{ sessionStorage.setItem("morais_aovivo", JSON.stringify(cfg)); }catch(e){}
+    }
+    await new Promise((ok, err) => {
+      if(window.supabase && window.supabase.createClient) return ok();
+      const sc = document.createElement("script");
+      sc.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";
+      sc.onload = ok; sc.onerror = err; document.head.appendChild(sc);
+    }).catch(() => null);
+    if(!(window.supabase && window.supabase.createClient)) return;
+    const sb = window.supabase.createClient(cfg.url, cfg.anon, { auth:{ persistSession:false, autoRefreshToken:false } });
+    sb.channel(cfg.canal).on("broadcast", { event:"mudou" }, msg => {
+      const d = (msg && msg.payload) || {};
+      if(d.tela === "ras" && d.ras === chaveRas()) aoVivoAgendar();
+    }).subscribe(st => { if(st === "SUBSCRIBED") aoVivoAgendar(0); });   // (re)conectou: pode ter perdido aviso
+    window._rasAoVivo = sb;
+  }
+  window.addEventListener("load", () => setTimeout(aoVivoIniciar, 1500));
+
   window.RasOffline = { enviar, drenar, aplicar, estado, editarCriacao, cancelarCriacao, pendentes, onde,
-                        temSessao: () => !!tokenSessao(), lerDados };
+                        temSessao: () => !!tokenSessao(), lerDados, aoVivoAgendar };
 })();

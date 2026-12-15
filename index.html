@@ -662,18 +662,18 @@ function puxarPendencias(lista, semana){
   });
 }
 
-async function boot(){
+async function boot(manter){   // manter = semana na tela (releitura ao vivo, 15/12)
   try{
     const [a,o] = await Promise.all([
-      RasOffline.lerDados("dist/data_atividades.json", "atividades"),   // banco no endereço novo, se ligado; senão o arquivo
-      RasOffline.lerDados("dist/data_obras.json", "obras")
+      RasOffline.lerDados("dist/data_atividades.json", "atividades", manter ? {soBanco:true} : undefined),   // banco no endereço novo, se ligado; senão o arquivo
+      RasOffline.lerDados("dist/data_obras.json", "obras", manter ? {soBanco:true} : undefined)
     ]);
     ATIV = (a.atividades||[]).map(x=>({...x, setor: normalizarSetor(x.setor)}));
     OBRAS = o.obras||[];
     OBRAS_STATUS_OPCOES = o.statusOptions || [];
     LIBERADA_OPCOES     = o.liberadaOptions || [];
     window._geradoEm = a.geradoEm || o.geradoEm || "";
-  }catch(e){ ATIV = SEED_ATIV.map(x=>({...x, setor: normalizarSetor(x.setor)})); OBRAS = SEED_OBRAS.slice(); }
+  }catch(e){ if(manter) return; ATIV = SEED_ATIV.map(x=>({...x, setor: normalizarSetor(x.setor)})); OBRAS = SEED_OBRAS.slice(); }
   /* OFFLINE (21/09/2026): reaplica por cima dos dados o que foi preenchido
      neste aparelho e ainda não está no arquivo publicado (fila ou recém-
      enviado). Sem isto, recarregar sem internet "apagava" o preenchido. */
@@ -686,10 +686,16 @@ async function boot(){
   // não tenham atividades), para o seletor e os botões sempre funcionarem.
   const weeks = [...new Set([...ATIV.map(x=>x.semana).filter(Boolean), SEG, ANT])].sort().reverse();
   const sel = document.getElementById("week");
-  sel.innerHTML = weeks.map(w=>`<option value="${w}" ${w===SEG?"selected":""}>${fmtBR(w)}${w===SEG?" (atual)":""}</option>`).join("") || `<option>—</option>`;
+  sel.innerHTML = weeks.map(w=>`<option value="${w}" ${w===(manter&&weeks.includes(manter)?manter:SEG)?"selected":""}>${fmtBR(w)}${w===SEG?" (atual)":""}</option>`).join("") || `<option>—</option>`;
   mostrarUltimaAtualizacao();
   render();
 }
+// AO VIVO (15/12/2026): alguém gravou nesta RAS (ou a cada 2 min): relê do banco e redesenha, mesma semana e rolagem
+window.rasAoVivoRecarregar = async function(){
+  const y = window.scrollY, semana = currentWeek();
+  await boot(semana);
+  window.scrollTo(0, y);
+};
 
 // Mostra data/hora do último fetch. O geradoEm vem do fetch_ras.py rodando no
 // GitHub Actions, que grava datetime.now() SEM fuso — e o runner está em UTC.
