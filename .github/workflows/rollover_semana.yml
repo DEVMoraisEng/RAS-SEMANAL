@@ -1,11 +1,8 @@
 name: RAS - rollover semanal + atualizar dados
 
 on:
-  schedule:
-    # 02:00 UTC de segunda = 23:00 (horário de Brasília) de DOMINGO.
-    # Roda no fim da noite de domingo; o script joga as pendências
-    # para a segunda-feira que começa no dia seguinte.
-    - cron: "0 2 * * 1"
+  # 15/12/2026: a virada de semana passou para o banco (PORTAL-API, virada de semana pelo portal_grava).
+  # Este robô gravava direto no Notion e não roda mais sozinho; fica só o botão manual, como estepe.
   workflow_dispatch: {}   # também pode rodar manualmente pelo GitHub
 
 jobs:
