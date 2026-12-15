@@ -1,5 +1,5 @@
 {
-  "geradoEm": "2026-12-14T16:57:33",
+  "geradoEm": "2026-12-15T02:54:26",
   "statusOptions": [
     "Projeto Em Andamento",
     "Projeto Finalizado",
@@ -12,6 +12,118 @@
     "NÃO"
   ],
   "obras": [
+    {
+      "id": "436c5ab5-32d3-81d7-bab0-da28ffcb5b5b",
+      "nome": "TB 15 QD 45 LT 45",
+      "cidade": "Senador Canedo",
+      "setor": "Terrabela",
+      "mes": "Dezembro/2026",
+      "status": "Nova Inclusão",
+      "previsao": "2027-01-01",
+      "liberada": "Sim",
+      "obs": "",
+      "doc": {
+        "status": "ok"
+      }
+    },
+    {
+      "id": "436c5ab5-32d3-8100-b2b8-fead95ffeda4",
+      "nome": "TB 15 QD 45 LT 42",
+      "cidade": "Senador Canedo",
+      "setor": "Terrabela",
+      "mes": "Dezembro/2026",
+      "status": "Nova Inclusão",
+      "previsao": "2027-01-01",
+      "liberada": "Sim",
+      "obs": "",
+      "doc": {
+        "status": "ok"
+      }
+    },
+    {
+      "id": "436c5ab5-32d3-8176-934a-c4a63829288f",
+      "nome": "TB 15 QD 45 LT 39",
+      "cidade": "Senador Canedo",
+      "setor": "Terrabela",
+      "mes": "Dezembro/2026",
+      "status": "Nova Inclusão",
+      "previsao": "2027-01-01",
+      "liberada": "Sim",
+      "obs": "",
+      "doc": {
+        "status": "ok"
+      }
+    },
+    {
+      "id": "436c5ab5-32d3-8167-94a8-c4024b51e125",
+      "nome": "TB 15 QD 45 LT 32",
+      "cidade": "Senador Canedo",
+      "setor": "Terrabela",
+      "mes": "Dezembro/2026",
+      "status": "Nova Inclusão",
+      "previsao": "2027-01-01",
+      "liberada": "Sim",
+      "obs": "",
+      "doc": {
+        "status": "ok"
+      }
+    },
+    {
+      "id": "436c5ab5-32d3-81f6-aca0-fd8f76a20604",
+      "nome": "TB 15 QD 45 LT 30",
+      "cidade": "Senador Canedo",
+      "setor": "Terrabela",
+      "mes": "Dezembro/2026",
+      "status": "Nova Inclusão",
+      "previsao": "2027-01-01",
+      "liberada": "Sim",
+      "obs": "",
+      "doc": {
+        "status": "ok"
+      }
+    },
+    {
+      "id": "436c5ab5-32d3-81d7-bb10-ca6033df9c27",
+      "nome": "TB 15 QD 45 LT 29",
+      "cidade": "Senador Canedo",
+      "setor": "Terrabela",
+      "mes": "Dezembro/2026",
+      "status": "Nova Inclusão",
+      "previsao": "2027-01-01",
+      "liberada": "Sim",
+      "obs": "",
+      "doc": {
+        "status": "ok"
+      }
+    },
+    {
+      "id": "436c5ab5-32d3-8150-9a46-c5a05ad5a00a",
+      "nome": "TB 15 QD 45 LT 27",
+      "cidade": "Senador Canedo",
+      "setor": "Terrabela",
+      "mes": "Dezembro/2026",
+      "status": "Nova Inclusão",
+      "previsao": "2027-01-01",
+      "liberada": "Sim",
+      "obs": "",
+      "doc": {
+        "status": "ok"
+      }
+    },
+    {
+      "id": "436c5ab5-32d3-8124-8e4c-ca61cae6b831",
+      "nome": "TB 15 QD 47 LT 18",
+      "cidade": "Senador Canedo",
+      "setor": "Terrabela",
+      "mes": "Dezembro/2026",
+      "status": "Projeto Finalizado",
+      "previsao": "2027-01-01",
+      "liberada": "Sim",
+      "obs": "",
+      "doc": {
+        "status": "ok"
+      }
+    },
     {
       "id": "428c5ab5-32d3-81d3-aebf-da64bd17f78a",
       "nome": "FL 27 QD 37 LT 08",
