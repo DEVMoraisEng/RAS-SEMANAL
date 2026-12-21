@@ -1,5 +1,5 @@
 {
-  "geradoEm": "2026-12-20T15:16:01",
+  "geradoEm": "2026-12-21T19:00:08",
   "statusOptions": [
     "Continuidade da Semana Anterior",
     "A Fazer",
@@ -9,13 +9,79 @@
   ],
   "atividades": [
     {
+      "id": "43dc5ab5-32d3-814e-b89b-efde05e823be",
+      "nome": "Conferir necessidade de criar mais um pacote da microsoft para computadores da empresa",
+      "setor": "Suprimentos",
+      "responsavel": "Paula",
+      "prioridade": "Média",
+      "status": "A Fazer",
+      "semana": "2026-12-21",
+      "obs": "",
+      "origem": ""
+    },
+    {
+      "id": "43dc5ab5-32d3-81de-8f59-fde45b2f2565",
+      "nome": "Contratar Claude Empresarial",
+      "setor": "Projetos e Desenvolvimento",
+      "responsavel": "Felipe",
+      "prioridade": "Média",
+      "status": "A Fazer",
+      "semana": "2026-12-21",
+      "obs": "",
+      "origem": ""
+    },
+    {
+      "id": "43dc5ab5-32d3-8196-b9a1-c5a6b71e9f31",
+      "nome": "Criar esteira de documentos para lançamento e dar baixa no portal automaticamente",
+      "setor": "Financeiro",
+      "responsavel": "Gustavo",
+      "prioridade": "Média",
+      "status": "A Fazer",
+      "semana": "2026-12-21",
+      "obs": "",
+      "origem": "Coparticipacao › RAS Líderes › Projetos e Desenvolvimento › Felipe"
+    },
+    {
+      "id": "43dc5ab5-32d3-81b3-ae32-f6aad847c5e4",
+      "nome": "Criar esteira de documentos para lançamento e dar baixa no portal automaticamente",
+      "setor": "Projetos e Desenvolvimento",
+      "responsavel": "Felipe",
+      "prioridade": "Média",
+      "status": "A Fazer",
+      "semana": "2026-12-21",
+      "obs": "",
+      "origem": ""
+    },
+    {
+      "id": "43dc5ab5-32d3-81ec-af7f-d4aa15e53e26",
+      "nome": "Pensar em uma maneira de criar uma recorrencia de conferencia de limpeza da casa modelo",
+      "setor": "Suprimentos",
+      "responsavel": "Paula",
+      "prioridade": "Média",
+      "status": "A Fazer",
+      "semana": "2026-12-21",
+      "obs": "",
+      "origem": ""
+    },
+    {
+      "id": "43dc5ab5-32d3-81e0-8afb-e47055f54e34",
+      "nome": "Concluir planejamento estratégico",
+      "setor": "Diretoria",
+      "responsavel": "João Vítor",
+      "prioridade": "Média",
+      "status": "A Fazer",
+      "semana": "2026-12-21",
+      "obs": "",
+      "origem": ""
+    },
+    {
       "id": "436c5ab5-32d3-814c-b29e-c32dc62d128e",
       "nome": "Atualização do porcesso documental das vendas/contrato, criar um formulário de preenchimento dos documentos",
       "setor": "Projetos e Desenvolvimento",
       "responsavel": "Felipe",
       "prioridade": "Média",
-      "status": "A Fazer",
-      "semana": "2026-12-14",
+      "status": "Concluído",
+      "semana": "2026-12-21",
       "obs": "",
       "origem": ""
     },
@@ -25,8 +91,8 @@
       "setor": "Financeiro",
       "responsavel": "Gustavo",
       "prioridade": "Média",
-      "status": "A Fazer",
-      "semana": "2026-12-14",
+      "status": "Concluído",
+      "semana": "2026-12-21",
       "obs": "",
       "origem": ""
     },
@@ -36,8 +102,8 @@
       "setor": "Suprimentos",
       "responsavel": "Paula",
       "prioridade": "Média",
-      "status": "A Fazer",
-      "semana": "2026-12-14",
+      "status": "Em Andamento",
+      "semana": "2026-12-21",
       "obs": "",
       "origem": ""
     },
@@ -47,8 +113,8 @@
       "setor": "Suprimentos",
       "responsavel": "Paula",
       "prioridade": "Média",
-      "status": "A Fazer",
-      "semana": "2026-12-14",
+      "status": "Concluído",
+      "semana": "2026-12-21",
       "obs": "",
       "origem": ""
     },
@@ -58,8 +124,8 @@
       "setor": "Suprimentos",
       "responsavel": "Paula",
       "prioridade": "Média",
-      "status": "A Fazer",
-      "semana": "2026-12-14",
+      "status": "Continuidade da Semana Anterior",
+      "semana": "2026-12-21",
       "obs": "",
       "origem": ""
     },
@@ -69,8 +135,8 @@
       "setor": "Financeiro",
       "responsavel": "Gustavo",
       "prioridade": "Média",
-      "status": "A Fazer",
-      "semana": "2026-12-14",
+      "status": "Concluído",
+      "semana": "2026-12-21",
       "obs": "",
       "origem": ""
     },
@@ -80,8 +146,8 @@
       "setor": "Diretoria",
       "responsavel": "João Vítor",
       "prioridade": "Alta",
-      "status": "A Fazer",
-      "semana": "2026-12-14",
+      "status": "Em Andamento",
+      "semana": "2026-12-21",
       "obs": "",
       "origem": ""
     },
@@ -102,8 +168,8 @@
       "setor": "Suprimentos",
       "responsavel": "Paula",
       "prioridade": "Média",
-      "status": "A Fazer",
-      "semana": "2026-12-14",
+      "status": "Em Andamento",
+      "semana": "2026-12-21",
       "obs": "",
       "origem": ""
     },
@@ -114,7 +180,7 @@
       "responsavel": "Hudson",
       "prioridade": "Média",
       "status": "Em Andamento",
-      "semana": "2026-12-14",
+      "semana": "2026-12-21",
       "obs": "",
       "origem": ""
     },
@@ -125,7 +191,7 @@
       "responsavel": "Hudson",
       "prioridade": "Média",
       "status": "Em Andamento",
-      "semana": "2026-12-14",
+      "semana": "2026-12-21",
       "obs": "",
       "origem": ""
     },
@@ -135,8 +201,8 @@
       "setor": "Comercial",
       "responsavel": "Hudson",
       "prioridade": "Alta",
-      "status": "Em Andamento",
-      "semana": "2026-12-14",
+      "status": "Concluído",
+      "semana": "2026-12-21",
       "obs": "",
       "origem": ""
     },
@@ -146,8 +212,8 @@
       "setor": "Comercial",
       "responsavel": "Hudson",
       "prioridade": "Média",
-      "status": "Em Andamento",
-      "semana": "2026-12-14",
+      "status": "Concluído",
+      "semana": "2026-12-21",
       "obs": "",
       "origem": ""
     },
@@ -157,8 +223,8 @@
       "setor": "Projetos e Desenvolvimento",
       "responsavel": "Felipe",
       "prioridade": "Média",
-      "status": "Continuidade da Semana Anterior",
-      "semana": "2026-12-14",
+      "status": "Em Andamento",
+      "semana": "2026-12-21",
       "obs": "",
       "origem": ""
     },
@@ -179,8 +245,8 @@
       "setor": "Pós Obra",
       "responsavel": "Paula",
       "prioridade": "Média",
-      "status": "Em Andamento",
-      "semana": "2026-12-14",
+      "status": "Concluído",
+      "semana": "2026-12-21",
       "obs": "",
       "origem": ""
     },
@@ -367,7 +433,7 @@
       "responsavel": "Júlio",
       "prioridade": "Média",
       "status": "Em Andamento",
-      "semana": "2026-12-14",
+      "semana": "2026-12-21",
       "obs": "",
       "origem": ""
     },
@@ -388,8 +454,8 @@
       "setor": "Projetos e Desenvolvimento",
       "responsavel": "Felipe",
       "prioridade": "Média",
-      "status": "Continuidade da Semana Anterior",
-      "semana": "2026-12-14",
+      "status": "Em Andamento",
+      "semana": "2026-12-21",
       "obs": "",
       "origem": ""
     },
@@ -477,7 +543,7 @@
       "responsavel": "Júlio",
       "prioridade": "Média",
       "status": "Em Andamento",
-      "semana": "2026-12-14",
+      "semana": "2026-12-21",
       "obs": "",
       "origem": ""
     },
@@ -553,8 +619,8 @@
       "setor": "Financeiro",
       "responsavel": "Gustavo",
       "prioridade": "Média",
-      "status": "Continuidade da Semana Anterior",
-      "semana": "2026-12-14",
+      "status": "Em Andamento",
+      "semana": "2026-12-21",
       "obs": "",
       "origem": ""
     },
@@ -564,8 +630,8 @@
       "setor": "Financeiro",
       "responsavel": "Gustavo",
       "prioridade": "Média",
-      "status": "Continuidade da Semana Anterior",
-      "semana": "2026-12-14",
+      "status": "A Fazer",
+      "semana": "2026-12-21",
       "obs": "",
       "origem": ""
     },
@@ -641,8 +707,8 @@
       "setor": "Comercial",
       "responsavel": "Hudson",
       "prioridade": "Alta",
-      "status": "Pendente",
-      "semana": "2026-12-14",
+      "status": "Continuidade da Semana Anterior",
+      "semana": "2026-12-21",
       "obs": "",
       "origem": ""
     },
@@ -664,20 +730,9 @@
       "responsavel": "João Vítor",
       "prioridade": "Média",
       "status": "Em Andamento",
-      "semana": "2026-12-14",
+      "semana": "2026-12-21",
       "obs": "Apos demanda mínima",
       "origem": "Coparticipacao › RAS Líderes › Comercial › Hudson"
-    },
-    {
-      "id": "413c5ab5-32d3-815f-aa51-f87ff40bcfad",
-      "nome": "Reformular tabela de vendas Reserva dos Ipês",
-      "setor": "Comercial",
-      "responsavel": "Hudson",
-      "prioridade": "Média",
-      "status": "Em Andamento",
-      "semana": "2026-12-14",
-      "obs": "Apos demanda mínima",
-      "origem": ""
     },
     {
       "id": "413c5ab5-32d3-81a7-a7d6-f00328c61fb0",
@@ -950,7 +1005,7 @@
       "responsavel": "Júlio",
       "prioridade": "Média",
       "status": "Em Andamento",
-      "semana": "2026-12-14",
+      "semana": "2026-12-21",
       "obs": "",
       "origem": ""
     },
@@ -1224,8 +1279,8 @@
       "setor": "Comercial",
       "responsavel": "Hudson",
       "prioridade": "Média",
-      "status": "Em Andamento",
-      "semana": "2026-12-14",
+      "status": "Concluído",
+      "semana": "2026-12-21",
       "obs": "",
       "origem": "Coparticipacao › RAS Líderes › Diretoria › João Vitor"
     },
