@@ -1,0 +1,8 @@
+# 22/12/2026: o GitHub Pages (endereço antigo) não tem login. Ele publica só a tela, que leva ao portal novo e envia o
+# que ficou preso no aparelho. Os dados (dist/) e o código de servidor ficam fora. O portal novo não usa este arquivo.
+exclude:
+  - dist
+  - nuvem
+  - tests
+  - README.md
+  - "*.py"
