@@ -165,11 +165,34 @@
   }
   /* Substitui o fetch("dist/...json") do boot(). Rejeita só se o ARQUIVO também falhar
      (aí o boot() usa os dados de exemplo, como antes). */
+  /* 23/12/2026 — RESERVA NO APARELHO: a última leitura do banco fica guardada aqui e é ela que abre quando o banco não
+     responde (ou sem internet). Antes a reserva era o arquivo dist/, que um robô copiava do Notion uma vez por dia. */
+  const GUARDA = "ras-dados::" + PASTA;
+  const chaveGuarda = arquivo => new URL(arquivo, location.href).href;
+  async function guardar(arquivo, d){
+    try{
+      if(typeof caches === "undefined") return;
+      const c = await caches.open(GUARDA);
+      await c.put(chaveGuarda(arquivo), new Response(JSON.stringify(d), { headers:{ "content-type":"application/json" } }));
+    }catch(e){ /* sem espaço: fica sem a reserva */ }
+  }
+  async function guardada(arquivo){
+    try{
+      if(typeof caches === "undefined") return null;
+      const r = await (await caches.open(GUARDA)).match(chaveGuarda(arquivo));
+      return r ? await r.json() : null;
+    }catch(e){ return null; }
+  }
   async function lerDados(arquivo, tipo, opts){
     /* 15/12 (ao vivo): releitura só do banco; sem o banco, a tela fica como está (o arquivo publicado é mais velho) */
-    if(opts && opts.soBanco){ const d = await doBanco(tipo || "atividades"); if(!d) throw new Error("sem banco"); return d; }
-    try{ const d = await doBanco(tipo || "atividades"); if(d){ await completarDoArquivo(d, arquivo, tipo); return d; } }
+    if(opts && opts.soBanco){ const d = await doBanco(tipo || "atividades"); if(!d) throw new Error("sem banco"); guardar(arquivo, d); return d; }
+    try{ const d = await doBanco(tipo || "atividades"); if(d){ await completarDoArquivo(d, arquivo, tipo); guardar(arquivo, d); return d; } }
     catch(e){ console.warn("[ras-offline] banco indisponível, lendo o arquivo", e && e.message); }
+    const m = _modo ? await _modo : null;
+    if(!(m && m.usarNovo !== true)){
+      const g = await guardada(arquivo);
+      if(g){ avisar("Sem conexão com o portal: mostrando a última cópia guardada neste aparelho."); return g; }
+    }
     const r = await fetch(arquivo);
     if(!r || !r.ok) throw new Error("arquivo " + (r && r.status));
     return r.json();
