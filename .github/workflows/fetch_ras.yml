@@ -1,12 +1,9 @@
 name: RAS - atualizar dados (leitura)
 
 on:
-  schedule:
-    # 16/12 (custo do Actions; a tela lê ao vivo pelo portal novo e este arquivo é só a reserva): 1 vez por dia
-    - cron: "17 9 * * *"
+  # 23/12/2026: só pelo botão. A RAS lê ao vivo pelo portal e a reserva é a última cópia guardada no aparelho
+  # (ras-offline.js); este arquivo dist/ não é mais atualizado a partir do Notion todo dia.
   workflow_dispatch: {}
-  repository_dispatch:
-    types: [ras_update]     # disparado pelo Apps Script (throttle de 15 min) quando o site altera o Notion
 
 # Se dois eventos chegarem quase juntos, roda um de cada vez (não cancela o que já começou).
 concurrency:
