@@ -173,6 +173,7 @@ main.wrap{padding:40px 22px 60px}
 .field label{display:block;font-size:12px;font-weight:700;color:var(--navy);margin-bottom:5px}
 .field input,.field select,.field textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:9px;font:inherit}
 .field textarea{resize:vertical;min-height:52px}
+@media(max-width:640px){#modalObra .field input,#modalObra .field select,#modalObra .field textarea{font-size:16px;min-height:44px}}
 .radiorow{display:flex;gap:10px}
 .radiorow label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ink);border:1px solid var(--line);padding:8px 12px;border-radius:9px;cursor:pointer;flex:1}
 .radiorow input{width:auto}
@@ -314,8 +315,12 @@ main.wrap{padding:40px 22px 60px}
   <div class="sheet">
     <button class="sheet-x" title="Fechar" onclick="closeModalObra()">&#10005;</button>
     <h3 id="o_titulo">Nova obra</h3>
-    <p class="sub">Cidade aceita valores novos — é só digitar. Em Setor, escolha um existente ou "➕ Criar novo setor".</p>
-    <div class="field">
+    <p class="sub" id="o_dica"></p>
+    <div class="field" id="o_livreCampo">
+      <label for="o_livre">Obra (já cadastrada na aba Obras e ainda não liberada)</label>
+      <select id="o_livre" onchange="onObraLivre()"></select>
+    </div>
+    <div class="field" id="o_nomeCampo">
       <label>Identificação (ex.: TB 21 QD 02 LT 03)</label>
       <input id="o_nome" placeholder="Quadra / Lote / referência">
     </div>
@@ -527,6 +532,7 @@ function mesesDisponiveis(){
    opcoes do seletor vem do proprio schema do Notion (liberadaOptions), entao
    se la estiver "SIM"/"NAO" em maiusculas e exatamente isso que e gravado. */
 const LIBERADA_FALLBACK = ["SIM","N\u00c3O"];
+let OBRAS_LIVRES = null;    // 26/12: obras da aba Obras ainda não liberadas (null = o servidor não mandou: digita, como antes)
 let LIBERADA_OPCOES = [];   // vem de dist/data_obras.json (liberadaOptions)
 function liberadaOpcoes(atual){
   const base = LIBERADA_OPCOES.length ? LIBERADA_OPCOES : LIBERADA_FALLBACK;
@@ -672,6 +678,7 @@ async function boot(manter){   // manter = semana na tela (releitura ao vivo, 15
     OBRAS = o.obras||[];
     OBRAS_STATUS_OPCOES = o.statusOptions || [];
     LIBERADA_OPCOES     = o.liberadaOptions || [];
+    OBRAS_LIVRES        = Array.isArray(o.obrasLivres) ? o.obrasLivres : null;
     window._geradoEm = a.geradoEm || o.geradoEm || "";
   }catch(e){ if(manter) return; ATIV = SEED_ATIV.map(x=>({...x, setor: normalizarSetor(x.setor)})); OBRAS = SEED_OBRAS.slice(); }
   /* OFFLINE (21/09/2026): reaplica por cima dos dados o que foi preenchido
@@ -1412,6 +1419,41 @@ function saveAtividade(){
    de referência — além do resto. Ao salvar, só os campos que mudaram são
    enviados (update_obra, um por campo), pela mesma fila offline de sempre. */
 let _obraEdit = null;
+/* 26/12/2026 (Felipe): obra nova na RAS = uma das obras já cadastradas na aba Obras do portal que ainda não foram
+   liberadas (Liberar diferente de SIM e INEXISTE). Ao criar, o servidor marca Liberar = Sim lá. Editar continua igual. */
+const _nObra = s => String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z0-9]+/g," ").trim();
+function obrasLivresAgora(){ return OBRAS_LIVRES ? OBRAS_LIVRES.filter(l=>!OBRAS.some(o=>o.obraId===l.id)) : null; }
+function montarObraLivre(editando){
+  const livres = editando ? null : obrasLivresAgora();
+  document.getElementById("o_livreCampo").style.display = livres ? "" : "none";
+  document.getElementById("o_nomeCampo").style.display  = livres ? "none" : "";
+  document.getElementById("o_dica").textContent = !livres
+    ? 'Cidade aceita valores novos — é só digitar. Em Setor, escolha um existente ou "➕ Criar novo setor".'
+    : livres.length ? "Ao criar, a obra fica com Liberar = Sim na aba Obras do portal."
+    : "Todas as obras da aba Obras já foram liberadas. Cadastre a obra nova lá primeiro.";
+  if(!livres) return;
+  const naRas = {}; OBRAS.forEach(o=>{ naRas[_nObra(o.nome)] = o.mes || "sem mês"; });
+  const grupos = {}; livres.forEach(l=>{ const g = l.setor||"Sem setor"; (grupos[g] = grupos[g] || []).push(l); });
+  document.getElementById("o_livre").innerHTML = `<option value="">Escolha a obra…</option>` + Object.keys(grupos).map(g=>
+    `<optgroup label="${escapeAttr(g)}">` + grupos[g].map(l=>{ const m = naRas[_nObra(l.nome)];
+      return `<option value="${escapeAttr(l.id)}">${escapeHtml(l.nome)}${m?` (já está na RAS: ${escapeHtml(m)})`:""}</option>`; }).join("") + `</optgroup>`).join("");
+}
+// Escolheu a obra: nome, cidade e setor vêm dela. O setor da RAS costuma ser mais curto (TERRABELA × TERRABELA CERRADO).
+function onObraLivre(){
+  const l = (OBRAS_LIVRES||[]).find(x=>x.id===document.getElementById("o_livre").value);
+  document.getElementById("o_nome").value = l ? l.nome : "";
+  if(!l) return;
+  const cid = OBRAS.map(o=>o.cidade).find(c=>c && _nObra(c)===_nObra(l.cidade));
+  document.getElementById("o_cidade").value = cid || l.cidade || "";
+  const sel = document.getElementById("o_setor_sel"), alvo = _nObra(l.setor);
+  [...sel.options].filter(o=>o.dataset.daObra).forEach(o=>o.remove());
+  const novaOp = (txt, v) => { const o = new Option(txt, v); o.dataset.daObra = "1"; sel.insertBefore(o, sel.firstChild); sel.value = v; onSetorSel(); };
+  if(!alvo){ novaOp("Sem setor na aba Obras", ""); return; }
+  const ops = [...sel.options].filter(o=>o.value!=="__novo__");
+  const par = o => { const n = _nObra(o.value); return n && (` ${alvo} `.includes(` ${n} `) || ` ${n} `.includes(` ${alvo} `)); };
+  const achou = ops.find(o=>_nObra(o.value)===alvo) || ops.find(par);
+  if(achou){ sel.value = achou.value; onSetorSel(); } else novaOp(l.setor, l.setor);
+}
 function openModalObra(editId){
   const ob = editId ? OBRAS.find(x=>x.id===editId) : null;
   _obraEdit = ob ? ob.id : null;
@@ -1453,8 +1495,9 @@ function openModalObra(editId){
     document.getElementById("o_liberada").innerHTML =
       liberadaOpcoes(ob.liberada||"").map(v=>`<option ${v===(ob.liberada||"")?"selected":""}>${escapeHtml(v)}</option>`).join("");
   }
+  montarObraLivre(!!ob);
   document.getElementById("modalObra").classList.add("open");
-  document.getElementById("o_nome").focus();
+  document.getElementById(!ob && OBRAS_LIVRES ? "o_livre" : "o_nome").focus();
 }
 function onSetorSel(){
   const novo = document.getElementById("o_setor_sel").value==="__novo__";
@@ -1516,9 +1559,11 @@ function saveObra(){
   if(_obraEdit){ saveObraEdicao(); return; }
   const nome = document.getElementById("o_nome").value.trim();
   const cidade = document.getElementById("o_cidade").value.trim();
-  if(!nome || !cidade){ toast("Preencha ao menos Identificação e Cidade."); return; }
+  const obraId = OBRAS_LIVRES ? document.getElementById("o_livre").value : "";
+  if(OBRAS_LIVRES && !obraId){ toast("Escolha a obra na lista."); return; }
+  if(!nome || !cidade){ toast(OBRAS_LIVRES ? "Preencha a Cidade." : "Preencha ao menos Identificação e Cidade."); return; }
   const dados = {
-    action:"create_obra", nome, cidade,
+    action:"create_obra", nome, cidade, ...(obraId ? {obraId} : {}),
     setor:getSetorObra(),
     mes:document.getElementById("o_mes").value.trim(),
     status:document.getElementById("o_status").value,
