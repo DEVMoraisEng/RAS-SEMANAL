@@ -174,6 +174,15 @@ main.wrap{padding:40px 22px 60px}
 .field input,.field select,.field textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:9px;font:inherit}
 .field textarea{resize:vertical;min-height:52px}
 @media(max-width:640px){#modalObra .field input,#modalObra .field select,#modalObra .field textarea{font-size:16px;min-height:44px}}
+/* 28/12/2026 (Felipe): pesquisar a obra pelo nome na janela Nova obra */
+.busca-lista{margin-top:4px;border:1px solid var(--line);border-radius:9px;max-height:264px;overflow-y:auto;background:#fff;overscroll-behavior:contain}
+.busca-lista[hidden]{display:none}
+.busca-lista .grupo{padding:8px 12px 4px;font-size:11px;font-weight:700;color:var(--muted)}
+.busca-lista .op{padding:11px 12px;min-height:44px;box-sizing:border-box;font-size:14px;line-height:1.4;color:var(--ink);cursor:pointer;overflow-wrap:anywhere}
+.busca-lista .op small{color:var(--muted)}
+.busca-lista .op:hover,.busca-lista .op.ativa{background:#EEF6F5}
+.busca-lista .op[aria-selected="true"]{font-weight:700}
+.busca-lista .nada{padding:12px;font-size:13px;color:var(--muted)}
 .radiorow{display:flex;gap:10px}
 .radiorow label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ink);border:1px solid var(--line);padding:8px 12px;border-radius:9px;cursor:pointer;flex:1}
 .radiorow input{width:auto}
@@ -317,8 +326,12 @@ main.wrap{padding:40px 22px 60px}
     <h3 id="o_titulo">Nova obra</h3>
     <p class="sub" id="o_dica"></p>
     <div class="field" id="o_livreCampo">
-      <label for="o_livre">Obra (já cadastrada na aba Obras e ainda não liberada)</label>
-      <select id="o_livre" onchange="onObraLivre()"></select>
+      <label for="o_busca">Obra (já cadastrada na aba Obras e ainda não liberada)</label>
+      <input id="o_busca" type="text" autocomplete="off" spellcheck="false" placeholder="Digite para pesquisar: nome, quadra, lote ou setor"
+        role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="o_lista"
+        oninput="buscaDigitou()" onfocus="buscaAbrir()" onclick="buscaAbrir()" onblur="buscaFechar()" onkeydown="buscaTecla(event)">
+      <input id="o_livre" type="hidden">
+      <div class="busca-lista" id="o_lista" role="listbox" aria-label="Obras" hidden onmousedown="event.preventDefault()" onclick="buscaClique(event)"></div>
     </div>
     <div class="field" id="o_nomeCampo">
       <label>Identificação (ex.: TB 21 QD 02 LT 03)</label>
@@ -1432,11 +1445,67 @@ function montarObraLivre(editando){
     : livres.length ? "Ao criar, a obra fica com Liberar = Sim na aba Obras do portal."
     : "Todas as obras da aba Obras já foram liberadas. Cadastre a obra nova lá primeiro.";
   if(!livres) return;
+  document.getElementById("o_livre").value = "";
+  document.getElementById("o_busca").value = "";
+  buscaFechar();
+}
+/* 28/12/2026 (Felipe): pesquisa da obra. Não liga para acento, maiúscula, espaço nem zero à esquerda: "qd38 lt5" acha
+   "QD 38 LT 05". Letra seguida de número anda junto ("lt 5" não acha a quadra 5). Vale também setor e cidade. */
+const _nBusca = s => _nObra(s).replace(/([A-Z])(?=\d)|(\d)(?=[A-Z])/g,"$1$2 ").replace(/\b0+(?=\d)/g,"");
+function buscaPartes(txt){
+  const p = _nBusca(txt).split(" ").filter(Boolean), saida = [];
+  if(p[p.length-1]==="0") p.pop();   // começou a digitar "05"
+  for(let i=0;i<p.length;i++) saida.push(/^[A-Z]+$/.test(p[i]) && /^\d/.test(p[i+1]||"") ? p[i]+" "+p[++i] : p[i]);
+  return saida;
+}
+function buscaAchar(txt){
+  const partes = buscaPartes(txt);
+  return (obrasLivresAgora()||[]).filter(l=>{ const alvo = " "+_nBusca(`${l.nome} ${l.setor||""} ${l.cidade||""}`); return partes.every(p=>alvo.includes(" "+p)); });
+}
+function buscaDesenhar(){
+  const campo = document.getElementById("o_busca"), lista = document.getElementById("o_lista"), id = document.getElementById("o_livre").value;
+  const livres = buscaAchar(id ? "" : campo.value);   // com obra escolhida, abrir mostra todas de novo
   const naRas = {}; OBRAS.forEach(o=>{ naRas[_nObra(o.nome)] = o.mes || "sem mês"; });
   const grupos = {}; livres.forEach(l=>{ const g = l.setor||"Sem setor"; (grupos[g] = grupos[g] || []).push(l); });
-  document.getElementById("o_livre").innerHTML = `<option value="">Escolha a obra…</option>` + Object.keys(grupos).map(g=>
-    `<optgroup label="${escapeAttr(g)}">` + grupos[g].map(l=>{ const m = naRas[_nObra(l.nome)];
-      return `<option value="${escapeAttr(l.id)}">${escapeHtml(l.nome)}${m?` (já está na RAS: ${escapeHtml(m)})`:""}</option>`; }).join("") + `</optgroup>`).join("");
+  let n = 0;
+  lista.innerHTML = Object.keys(grupos).map(g=>`<div class="grupo" role="presentation">${escapeHtml(g)}</div>` + grupos[g].map(l=>{ const m = naRas[_nObra(l.nome)];
+    return `<div class="op" role="option" id="o_op${n++}" data-id="${escapeAttr(l.id)}" aria-selected="${l.id===id}">${escapeHtml(l.nome)}${m?` <small>(já está na RAS: ${escapeHtml(m)})</small>`:""}</div>`; }).join("")).join("")
+    || `<div class="nada">${(obrasLivresAgora()||[]).length ? "Nenhuma obra não liberada com esse nome. Confira na aba Obras." : "Nenhuma obra para liberar."}</div>`;
+  lista.hidden = false; campo.setAttribute("aria-expanded","true");
+  const ops = lista.querySelectorAll(".op");
+  if(id) buscaAtivar([...ops].findIndex(o=>o.dataset.id===id));
+  else { lista.scrollTop = 0; buscaAtivar(campo.value.trim() && ops.length ? 0 : -1); }
+}
+function buscaAtivar(i){
+  const ops = [...document.querySelectorAll("#o_lista .op")], campo = document.getElementById("o_busca");
+  ops.forEach((o,k)=>o.classList.toggle("ativa", k===i));
+  if(!ops[i]){ campo.removeAttribute("aria-activedescendant"); return; }
+  campo.setAttribute("aria-activedescendant", ops[i].id);
+  if(i>0) ops[i].scrollIntoView({block:"nearest"}); else document.getElementById("o_lista").scrollTop = 0;
+}
+function buscaAbrir(){ if(document.getElementById("o_lista").hidden) buscaDesenhar(); }
+function buscaFechar(){
+  document.getElementById("o_lista").hidden = true;
+  const c = document.getElementById("o_busca"); c.setAttribute("aria-expanded","false"); c.removeAttribute("aria-activedescendant");
+}
+function buscaDigitou(){
+  if(document.getElementById("o_livre").value){ document.getElementById("o_livre").value = ""; onObraLivre(); }   // mudou o texto: a escolha anterior não vale mais
+  buscaDesenhar();
+}
+function buscaEscolher(id){
+  const l = (OBRAS_LIVRES||[]).find(x=>x.id===id); if(!l) return;
+  document.getElementById("o_livre").value = l.id;
+  document.getElementById("o_busca").value = l.nome;
+  onObraLivre(); buscaFechar();
+}
+function buscaClique(e){ const o = e.target.closest(".op"); if(o) buscaEscolher(o.dataset.id); }
+function buscaTecla(e){
+  const aberta = !document.getElementById("o_lista").hidden, ops = [...document.querySelectorAll("#o_lista .op")], i = ops.findIndex(o=>o.classList.contains("ativa"));
+  if(e.key==="ArrowDown" || e.key==="ArrowUp"){
+    e.preventDefault(); if(!aberta){ buscaDesenhar(); return; }
+    if(ops.length) buscaAtivar(e.key==="ArrowDown" ? Math.min(i+1,ops.length-1) : Math.max(i-1,0));
+  } else if(e.key==="Enter" && aberta){ e.preventDefault(); if(ops[i]) buscaEscolher(ops[i].dataset.id); }
+  else if(e.key==="Escape" && aberta){ e.preventDefault(); e.stopPropagation(); buscaFechar(); }
 }
 // Escolheu a obra: nome, cidade e setor vêm dela. O setor da RAS costuma ser mais curto (TERRABELA × TERRABELA CERRADO).
 function onObraLivre(){
@@ -1497,7 +1566,7 @@ function openModalObra(editId){
   }
   montarObraLivre(!!ob);
   document.getElementById("modalObra").classList.add("open");
-  document.getElementById(!ob && OBRAS_LIVRES ? "o_livre" : "o_nome").focus();
+  document.getElementById(!ob && OBRAS_LIVRES ? "o_busca" : "o_nome").focus();
 }
 function onSetorSel(){
   const novo = document.getElementById("o_setor_sel").value==="__novo__";
