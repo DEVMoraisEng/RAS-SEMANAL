@@ -855,9 +855,9 @@ function renderRelatorio(){
     : `<tr class="empty-row"><td colspan="3">Nenhuma atividade concluída registrada na semana anterior.</td></tr>`;
   const prev = `<div class="sec-title">Concluídas na semana anterior · ${fmtBR(ANT)} <span class="wlabel" style="font-weight:600">${concAnt.length} concluída${concAnt.length===1?"":"s"}</span></div>
     <p class="hint-prev">Somente as atividades <b>concluídas</b> na semana de ${fmtBR(ANT)}. As que não foram concluídas não aparecem aqui — elas já passaram sozinhas para a semana atual com o status <b>“Continuidade da Semana Anterior”</b>.</p>
-    <table class="tbl"><thead><tr>
+    <div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table class="tbl"><thead><tr>
       <th>Atividade concluída</th><th>Departamento</th><th>Responsável</th>
-    </tr></thead><tbody>${antBody}</tbody></table>`;
+    </tr></thead><tbody>${antBody}</tbody></table></div>`;
 
   document.getElementById("relatorio").innerHTML = cards + table + prev;
 }
